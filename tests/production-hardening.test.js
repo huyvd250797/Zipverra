@@ -96,9 +96,9 @@ test('Live Push Flow appears before Recovery Center and Recent Actions; no push 
   const page=source('app/page.jsx');
   assert.ok(page.indexOf('id="activity-live-flow"') < page.indexOf('<RecoveryCenter push={backgroundJob ? null : pendingCommit}'));
   assert.ok(page.indexOf('<RecoveryCenter push={backgroundJob ? null : pendingCommit}') < page.indexOf('<ActivityJournal items={proActivity}'));
-  assert.match(page,/setPhase\(PUSH_STAGES\.UPLOADING\);[\s\S]*?goToTab\('activity'\)/);
+  assert.match(page,/setPhase\(PUSH_STAGES\.COMMITTING\);[\s\S]*?goToTab\('activity'\)/);
   assert.match(page,/useEffect\(\(\) => \{\s*return scheduleTabViewport\(window, document, activeTab, activityRef\.current\);/);
-  assert.match(page,/requestOnce\('background-push\/start', commitPayload\)/);
+  assert.match(page,/requestOnce\('background-push\/start',data\)/);
   assert.doesNotMatch(source('lib/tab-scroll.js'),/fetch\(|localStorage|sessionStorage|requestOnce\(/);
 });
 

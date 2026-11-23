@@ -1,9 +1,9 @@
 {
   "name": "zipverra",
-  "version": "3.9.18",
+  "version": "3.9.19",
   "private": true,
   "type": "module",
-  "description": "Zipverra Pro v3.9.18 — Durable Background Commit, Verify & PR after Git blob upload",
+  "description": "Zipverra Pro v3.9.19 — Immediate Background Upload, Commit & Verify on Vercel",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -134,14 +134,14 @@ test('new UI displays redacted security report and gates BOTH direct push and Pu
  const page=readFileSync(new URL('../app/page.jsx',import.meta.url),'utf8');
  assert.match(page,/Security Scan/);
  assert.match(page,/\(requiresConsent && !sensitiveConsent\)/);
- assert.match(page,/attestations\.get/);
- assert.match(page,/validatedCheckpoint\(loadUploadCheckpoint\(\), fingerprint, selectedChanges, Date\.now\(\), true\)/);
+ assert.match(readFileSync(new URL('../lib/background-zip-worker.js',import.meta.url),'utf8'),/signBlobAttestation/);
+ assert.match(page,/zipStage\?\.state==='ready'/);
  assert.match(page,/goToTab\('activity'\)/);
  assert.doesNotMatch(page,/Vercel Deployment Tracking/);
 });
 
 
-test('v3.9.18 sensitive file ZIP consent allows .npmrc but never unsafe ZIP traversal', async()=>{
+test('v3.9.19 sensitive file ZIP consent allows .npmrc but never unsafe ZIP traversal', async()=>{
   const { assertSafeContentPath } = await import('../lib/paths.js');
   const { calculateChanges } = await import('../lib/operations.js');
   const { assertVerificationPayload } = await import('../lib/verification.js');
@@ -168,21 +168,21 @@ test('v3.9.18 sensitive file ZIP consent allows .npmrc but never unsafe ZIP trav
 });
 
 
-test('v3.9.18 Sync can delete stale secret file without granting upload consent', async()=>{
+test('v3.9.19 Sync can delete stale secret file without granting upload consent', async()=>{
   const { assertVerificationPayload }=await import('../lib/verification.js');
   const deletion={owner:OWNER,repo:REPO,branch:'main',expectedHead:'b'.repeat(40),message:'remove stale credentials',entries:[{path:'.npmrc',sha:null,mode:'100644'}]};
   assert.doesNotThrow(()=>assertVerificationPayload(deletion));
   assert.equal(assertSecureCommitEntries(deletion,ID,ENV),true);
 });
 
-test('v3.9.18 sensitive user decision is explicit, ephemeral and required on both upload and commit',()=>{
+test('v3.9.19 sensitive user decision is explicit, ephemeral and required on both upload and commit',()=>{
  const page=readFileSync(new URL('../app/page.jsx',import.meta.url),'utf8');
  assert.match(page,/setSensitiveConsent\(false\); setSecurityDialogOpen\(false\)/);
  assert.match(page,/const sensitiveWarning=needsSensitiveConsent\(selectedReport\.findings\);\s*setSecurityDialogOpen\(sensitiveWarning\)/);
  assert.match(page,/Có, tôi hiểu rủi ro · Tiếp tục/);
  assert.match(page,/Không, kiểm tra lại/);
- assert.match(page,/allowSensitiveUpload:\s*requiresConsent && sensitiveConsent/);
- assert.match(page,/allowSensitiveCommit: requiresConsent && sensitiveConsent/);
+ assert.match(page,/allowSensitiveCommit:requiresConsent&&sensitiveConsent/);
+ assert.match(readFileSync(new URL('../lib/background-zip-worker.js',import.meta.url),'utf8'),/sensitive&&data.allowSensitiveCommit!==true/);
  assert.match(page,/requiresConsent && !sensitiveConsent/);
  assert.match(page,/Ẩn Diff cho file nghi ngờ chứa thông tin bí mật/);
 });

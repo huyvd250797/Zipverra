@@ -7,10 +7,10 @@ const page = read('app/page.jsx');
 const css = read('app/styles/desktop-workspace-v390.css');
 const layout = read('app/layout.jsx');
 
-test('v3.9.18 desktop workbench is a responsive layer loaded after prior mobile styles',()=>{
-  assert.equal(APP_VERSION,'3.9.18');
-  assert.equal(JSON.parse(read('package.json')).version,'3.9.18');
-  assert.match(read('public/sw.js'),/zipverra-public-v3\.9\.18/);
+test('v3.9.19 desktop workbench is a responsive layer loaded after prior mobile styles',()=>{
+  assert.equal(APP_VERSION,'3.9.19');
+  assert.equal(JSON.parse(read('package.json')).version,'3.9.19');
+  assert.match(read('public/sw.js'),/zipverra-public-v3\.9\.19/);
   assert.ok(layout.indexOf('large-archive-v389.css') < layout.indexOf('desktop-workspace-v390.css'));
   assert.match(css,/\.desktop-workspace-nav,\.desktop-session-bar,\.desktop-topbar-path\{display:none\}/);
   assert.match(css,/@media \(min-width:1100px\)/);
@@ -44,7 +44,7 @@ test('upload stays paired with independent Review; GitHub guards and confirmatio
   assert.match(page,/<ReviewRiskCenter summary=\{riskSummary\}/);
   assert.match(page,/disabled=\{!canSubmitPush\}/);
   assert.match(page,/setFileDetailsOpen\(false\)/);
-  assert.match(page,/await refreshExpiringAttestations/);
+  assert.match(read('lib/background-zip-worker.js'),/signBlobAttestation/);
   assert.doesNotMatch(css,/pointer-events:\s*auto\s*!important/);
 });
 
