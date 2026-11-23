@@ -47,7 +47,7 @@ test('review-time private upload precedes acknowledgment; all GitHub mutations a
  const ui=read('app/page.jsx'),server=read('lib/background-zip-worker.js'),start=read('app/api/github/background-push/start/route.js');
  assert.match(ui,/void prepareBackgroundZip\(file,input,archiveMode\)/);
  assert.match(ui,/access:'private'/);
- assert.match(ui,/zipStage\?\.state==='ready'/);
+ assert.match(ui,/const canSubmitPush = pushReadiness\.ready && zipStageView\.ready/);
  assert.match(ui,/requestOnce\('background-push\/start',data\)/);
  assert.match(server,/await createBlob\(token,data.owner,data.repo/);
  assert.match(server,/await preflight\(token,data.owner,data.repo,data.baseBranch,workflowPaths\)/);

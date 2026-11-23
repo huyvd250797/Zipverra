@@ -65,7 +65,7 @@ test('UI sends ZIP to private storage during Review, confirms before server job 
  const stage=ui.indexOf('async function prepareBackgroundZip(');
  const upload=ui.indexOf('await upload(proof.pathname,selectedFile,');
  const ready=ui.indexOf("setZipStage({state:'ready'");
- const gate=ui.indexOf("zipStage?.state==='ready'");
+ const gate=ui.indexOf("const canSubmitPush = pushReadiness.ready && zipStageView.ready");
  const start=ui.indexOf("requestOnce('background-push/start',data)");
  const persist=ui.lastIndexOf('saveBackgroundJob(job)');
  assert.ok(stage>0&&upload>stage&&ready>upload&&gate>ready&&start>gate&&persist>start);

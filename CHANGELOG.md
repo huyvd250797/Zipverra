@@ -1,3 +1,8 @@
+## V3.9.20 — Push Review Gate & ZIP Staging Recovery
+- Fix silent block on Confirm & Push when staged ZIP is incomplete/failed.
+- Show upload progress, exact error, and retry in the confirmation sheet; cancel stalled ZIP transfer after inactivity.
+- Preserve security, sync consent, idempotent server Workflow and existing GitHub verification.
+
 ## v3.9.18 — Durable Server Push (2026-11-16)
 - Upload blobs & security proofs vẫn thực hiện foreground; sau khi server xác nhận job, Commit/Verify/PR chạy trong Vercel Workflow, độc lập với iPhone.
 - Idempotency hook chống duplicate, status receipt HMAC gắn GitHub account, session mã hóa, status poll + resume/recovery; không tự retry mutation chưa rõ kết quả.

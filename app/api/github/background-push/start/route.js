@@ -12,10 +12,16 @@ export const dynamic='force-dynamic';
 export const maxDuration=60;
 export async function POST(request) {
   return handle(request,async (data,_token,session)=>{
+    if(!process.env.BLOB_READ_WRITE_TOKEN)throw new AppError('Private Vercel Blob chưa kết nối. Kiểm tra Storage trên Vercel.',503,{code:'PRIVATE_BLOB_REQUIRED'});
     const proof=verifyZipStageTicket(data?.zipTicket,session,data?.zipPathname);
     assertStagedRequest(data,proof);
-    const blob=await head(data.zipPathname);
-    if(!blob || blob.size!==proof.bytes)throw new AppError('ZIP chưa tải lên server xong. Vui lòng đợi ZIP sẵn sàng.',409,{code:'STAGING_NOT_READY'});
+    let blob;
+    try {blob=await head(data.zipPathname,{access:'private'});} catch(error) {
+      if(error?.name==='BlobNotFoundError' || error?.status===404)
+        throw new AppError('ZIP chưa tải xong lên Vercel Blob. Hãy Thử lại trong Review.',409,{code:'STAGING_NOT_READY'});
+      throw error;
+    }
+    if(!blob || blob.pathname!==data.zipPathname || blob.size!==proof.bytes)throw new AppError('ZIP chưa tải lên server xong. Vui lòng đợi ZIP sẵn sàng.',409,{code:'STAGING_NOT_READY'});
     const jobToken=stagedPushJobToken(data,session);
     let runId,duplicate=false;
     try {

@@ -1,0 +1,13 @@
+/* v3.9.20: visible ZIP staging readiness on mobile and desktop, no silent CTA block. */
+.pro-shell .zip392-private-zip-status {display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:10px 12px;border:1px solid var(--pro-border);border-radius:12px;background:var(--pro-surface-2);line-height:1.45}
+.pro-shell .zip392-private-zip-status>span {min-width:0;overflow-wrap:anywhere}
+.pro-shell .zip392-private-zip-status small {display:block;color:var(--pro-muted);font-size:11px;line-height:1.55;margin-top:4px}
+.pro-shell .zip392-private-zip-status--ready {border-color:rgba(45,187,144,.45);color:var(--pro-accent)}
+.pro-shell .zip392-private-zip-status--failed {border-color:rgba(244,151,101,.6);color:#f3bb95}
+.pro-shell .zip392-private-zip-status>button {min-height:40px;padding:6px 10px;flex-shrink:0;border:1px solid var(--pro-border-strong);border-radius:10px;color:var(--pro-accent)}
+.pro-shell .zip392-stage-gate {display:grid;gap:8px;padding:13px 14px;border-radius:13px;border:1px solid var(--pro-border-strong);background:var(--pro-surface-2);overflow-wrap:anywhere}
+.pro-shell .zip392-stage-gate strong {font-size:14px;color:var(--pro-text)}
+.pro-shell .zip392-stage-gate small {font-size:12px;color:var(--pro-muted);line-height:1.55}
+.pro-shell .zip392-stage-gate--failed {border-color:rgba(236,142,111,.55)}
+.pro-shell .zip392-stage-gate--uploading {border-color:rgba(65,164,203,.45)}
+.pro-shell .zip392-stage-gate button {min-height:45px;margin:2px 0 0}

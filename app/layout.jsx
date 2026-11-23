@@ -36,6 +36,7 @@ import './styles/desktop-redesign-v3914.css';
 import './styles/large-upload-progress-v3915.css';
 import './styles/smart-zip-desktop-v3917.css';
 import './styles/background-push-v3918.css';
+import './styles/background-push-gate-v3920.css';
 
 export const metadata = {
   title: 'Zipverra Pro — GitHub Workspace',
