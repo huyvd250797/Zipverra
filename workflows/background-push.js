@@ -3,7 +3,6 @@ import { exchangeAppToken } from '../lib/auth/github-app.js';
 import { createCommit, verifyPush } from '../lib/github.js';
 import { ensurePullRequest } from '../lib/pull-requests.js';
 import { assertSecureCommitEntries } from '../lib/source-security-server.js';
-import { preparePushFromPrivateZip } from '../lib/background-zip-worker.js';
 
 /** Only this step can perform the GitHub mutation. It must never throw a retryable
  * error after a potentially accepted branch update: reconcile read-only instead.
@@ -44,17 +43,4 @@ export async function completeGitHubPush(data, encryptedSession) {
 export async function durablePushWorkflow(data, encryptedSession) {
   'use workflow';
   return completeGitHubPush(data,encryptedSession);
-}
-
-/** Server-owned upload -> commit -> verification. iOS can close after start() returns. */
-export async function stageGitHubBlobs(data,ticket,encryptedSession) {
-  'use step';
-  return preparePushFromPrivateZip(data,ticket,encryptedSession);
-}
-/** Preserve the private ZIP for the 24h idempotency/recovery window.
- * Blob TTL and the authenticated daily cleanup delete the temporary source. */
-export async function immediateBackgroundPushWorkflow(data,ticket,encryptedSession) {
-  'use workflow';
-  const prepared=await stageGitHubBlobs(data,ticket,encryptedSession);
-  return completeGitHubPush(prepared,encryptedSession);
 }

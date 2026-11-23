@@ -37,8 +37,7 @@ test('Next.js integrates Workflow SDK and server start uses atomic idempotent ho
  assert.match(read('next.config.mjs'),/withWorkflow\(nextConfig\)/);
  assert.match(read('package.json'),/"workflow": "\^5\.4\.0"/);
  const api=read('app/api/github/background-push/start/route.js');
- assert.match(api,/assertStagedRequest\(data,proof\)/);
- assert.match(read('lib/background-zip-worker.js'),/assertSecureCommitEntries\(payload,session\)/);
+ assert.match(api,/assertSecureCommitEntries\(data,session\)/);
  assert.match(api,/experimental_hook:\{token:jobToken/);
  assert.match(api,/HookConflictError\.is\(error\)/);
  assert.match(api,/encodeSession\(session\)/);
@@ -60,18 +59,18 @@ test('status endpoint requires signed account-bound receipt before reading workf
  assert.match(api,/await run\.status/);
  assert.match(api,/status==='completed'/);
 });
-test('UI sends ZIP to private storage during Review, confirms before server job and resumes status',()=>{
+test('UI only claims background execution after staging upload and server acknowledgment',()=>{
  const ui=read('app/page.jsx');
- const stage=ui.indexOf('async function prepareBackgroundZip(');
- const upload=ui.indexOf('await upload(proof.pathname,selectedFile,');
- const ready=ui.indexOf("setZipStage({state:'ready'");
- const gate=ui.indexOf("const canSubmitPush = pushReadiness.ready && zipStageView.ready");
- const start=ui.indexOf("requestOnce('background-push/start',data)");
+ const upload=ui.indexOf('const { blobShas, attestations, reused } = await uploadBlobsInBatches');
+ const proof=ui.indexOf('await refreshExpiringAttestations');
+ const start=ui.indexOf("requestOnce('background-push/start', commitPayload)");
  const persist=ui.lastIndexOf('saveBackgroundJob(job)');
- assert.ok(stage>0&&upload>stage&&ready>upload&&gate>ready&&start>gate&&persist>start);
+ assert.ok(upload>0 && proof>upload && start>proof && persist>start);
  assert.match(ui,/setBackgroundJob\(job\)/);
  assert.match(ui,/requestOnce\('background-push\/status'/);
  assert.match(ui,/document\.addEventListener\('visibilitychange',onVisible\)/);
- assert.doesNotMatch(ui,/Cần giữ ứng dụng mở khi tải file lên GitHub/);
+ assert.match(ui,/Không Push lại khi job đang chạy/);
+ assert.match(ui,/Cần giữ ứng dụng mở khi tải file lên GitHub/);
+ assert.match(ui,/validJournal\(stored\.journal\)/);
  assert.match(ui,/if \(backgroundJob \|\| \(!busy && !workspaceDirty\)\) return/);
 });

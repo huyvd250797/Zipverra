@@ -128,11 +128,9 @@ test('remote text preview refuses oversized blobs and invalid encodings',async()
 
 test('workflow preflight is based on selected changes, not all ZIP changes',()=>{
  const page=readFileSync(new URL('../app/page.jsx',import.meta.url),'utf8');
- const worker=readFileSync(new URL('../lib/background-zip-worker.js',import.meta.url),'utf8');
- assert.match(worker,/data.selectedChanges.filter\(c=>/);
- assert.match(worker,/assertReviewedSelection\(data,actual,reader.archive.files\)/);
- assert.match(worker,/await preflight\(token,data.owner,data.repo,data.baseBranch,workflowPaths\)/);
- assert.match(page,/selectedChanges:selectedChanges.map/);
+ assert.match(page,/selectedChanges\.filter\(c => \/\^\\\.github/);
+ assert.match(page,/changes: selectedChanges, files: preview\.archive\.files/);
+ assert.match(page,/const entries = selectedChanges\.map/);
  assert.match(page,/goToTab\('activity'\)/);
  assert.doesNotMatch(page,/Vercel Deployment Tracking/);
 });

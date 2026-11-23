@@ -48,7 +48,7 @@ test('advisory mismatch warning requires explicit checkbox, never alters GitHub 
  assert.match(page,/<ReviewRiskCenter summary={riskSummary}/);
  assert.match(source('app/components/ReviewRiskCenter.jsx'), /Tôi đã kiểm tra/);
  assert.match(page,/setProjectMismatchConfirmed\(false\)/);
- assert.match(page,/pushReadiness.ready && zipStageView.ready &&\s*\(preview\?\.identity\?\.severity !== 'critical' \|\| projectMismatchConfirmed\)/);
+ assert.match(page,/pushReadiness.ready && \(preview\?\.identity\?\.severity !== 'critical' \|\| projectMismatchConfirmed\)/);
  assert.match(page,/disabled=\{!canSubmitPush\}/);
  assert.match(source('app/components/ReviewRiskCenter.jsx'), /nguy cơ nhầm dự án/);
  assert.doesNotMatch(source('app/api/github/commit/route.js'),/projectMismatch/);

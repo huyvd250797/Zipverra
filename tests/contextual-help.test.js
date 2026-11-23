@@ -63,7 +63,7 @@ test('security critical, sync deletion warning and explicit confirmation remain 
   assert.match(main, /\(requiresConsent && !sensitiveConsent\)/);
   assert.match(main, /mode === 'sync'/);
   assert.match(main, /Sync có thể xóa file trên GitHub/);
-  assert.match(main, /!confirmed \|\|\s*\(mode === 'sync'/);
+  assert.match(main, /!confirmed \|\| \(mode === 'sync'/);
   assert.match(main, /<ReviewReadiness state=\{pushReadiness\}/);
   assert.match(main, /disabled=\{!canSubmitPush\}/);
   assert.match(ui, /state\.detail/);

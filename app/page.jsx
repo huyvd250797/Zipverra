@@ -41,7 +41,6 @@ import VirtualReviewList from './components/VirtualReviewList.jsx';
 import DesktopOperationProgress from './components/DesktopOperationProgress.jsx';
 import { uploadLargeSourceFile } from '../lib/large-blob-client.js';
 import { BACKGROUND_JOB_KEY, validSavedJob } from '../lib/background-job-client.js';
-import { zipStageUi } from '../lib/zip-stage-ui.js';
 import { installViewportLayout } from '../lib/viewport-layout-client.js';
 const HistoryPanel = dynamic(() => import('./components/HistoryPanel.jsx'), { ssr: false, loading: () => <LoadingSkeleton kind="panel" label="Đang tải HistoryPanel…"/> });
 const WorkspacePanel = dynamic(() => import('./components/WorkspacePanel.jsx'), { ssr: false, loading: () => <LoadingSkeleton kind="panel" label="Đang tải WorkspacePanel…"/> });
@@ -246,9 +245,6 @@ export default function Home() {
   const [online, setOnline] = useState(true);
   const [pendingCommit, setPendingCommit] = useState(null);
   const [backgroundJob, setBackgroundJob] = useState(null);
-  const [zipStage, setZipStage] = useState(null);
-  const zipStageSeqRef = useRef(0);
-  const zipStageAbortRef = useRef(null);
   const verifiedTargetRepoRef = useRef(null);
   const fileInput = useRef(null);
   const previewRef = useRef(null);
@@ -316,59 +312,14 @@ export default function Home() {
       viewTimerRef.current = window.setTimeout(() => { setActiveTab(tab); setViewExiting(false); }, 175);
     } else { setActiveTab(tab); setViewExiting(false); }
   }
-  // The browser may be closed after the server has acknowledged the durable job.
-  // The receipt is account-bound;
+  // The browser may be closed only AFTER Git blobs are fully uploaded and
+  // the durable server job has been acknowledged. The receipt is account-bound;
   // credentials and source bytes are never stored here.
   function saveBackgroundJob(job) {
     try {const key=accountStorageKey(BACKGROUND_JOB_KEY,auth.user);if(key) window.localStorage.setItem(key,JSON.stringify(job));}catch{}
   }
   function clearBackgroundJob() {
     try {const key=accountStorageKey(BACKGROUND_JOB_KEY,auth.user);if(key) window.localStorage.removeItem(key);}catch{}
-  }
-  // Transfer the ZIP to private Blob while the user reviews changes, not after Push.
-  // Closing iOS during this initial staging transfer can still interrupt it.
-  async function prepareBackgroundZip(selectedFile,input,capacityMode) {
-    // A new attempt cancels a stalled/obsolete transfer and cannot mark a different ZIP ready.
-    zipStageAbortRef.current?.abort();
-    const controller=new AbortController();
-    zipStageAbortRef.current=controller;
-    const sequence=++zipStageSeqRef.current;
-    let stallTimer=null;
-    let uploadTimer=null;
-    const armStallTimeout=()=>{
-      window.clearTimeout(stallTimer);
-      stallTimer=window.setTimeout(()=>controller.abort('ZIP upload stalled'),90000);
-    };
-    setZipStage({state:'uploading',percentage:0});
-    armStallTimeout();
-    // Bound the total wait too, even when a flaky network sends tiny progress forever.
-    uploadTimer=window.setTimeout(()=>controller.abort('ZIP upload timed out'),10*60*1000);
-    try {
-      const proof=await requestOnce('background-push/zip-ticket',{
-        ...input,filename:selectedFile.name,bytes:selectedFile.size,archiveMode:capacityMode});
-      if(zipStageSeqRef.current!==sequence) return;
-      if(controller.signal.aborted)throw new Error('Upload ZIP bị gián đoạn.');
-      const {upload}=await import('@vercel/blob/client');
-      const result=await upload(proof.pathname,selectedFile,{
-        access:'private',contentType:'application/octet-stream',multipart:true,
-        handleUploadUrl:'/api/large-upload',clientPayload:proof.ticket,abortSignal:controller.signal,
-        onUploadProgress:({percentage})=>{
-          if(zipStageSeqRef.current!==sequence || controller.signal.aborted)return;
-          armStallTimeout();
-          setZipStage({state:'uploading',percentage:Math.floor(percentage||0)});
-        },
-      });
-      if(result.pathname!==proof.pathname)throw new Error('Vùng ZIP tạm không khớp.');
-      if(controller.signal.aborted)throw new Error('Upload ZIP bị gián đoạn.');
-      if(zipStageSeqRef.current===sequence)setZipStage({state:'ready',pathname:proof.pathname,ticket:proof.ticket,
-        filename:selectedFile.name,bytes:selectedFile.size,archiveMode:capacityMode});
-    } catch(e) {
-      if(zipStageSeqRef.current===sequence)setZipStage({state:'failed',error:controller.signal.aborted
-        ? 'Upload ZIP quá lâu hoặc mất kết nối.' : (e?.message||'Không tải được ZIP lên server.')});
-    } finally {
-      window.clearTimeout(stallTimer);window.clearTimeout(uploadTimer);
-      if(zipStageAbortRef.current===controller)zipStageAbortRef.current=null;
-    }
   }
   function saveUploadCheckpoint(value) {
     try { window.localStorage.setItem(UPLOAD_CHECKPOINT_KEY, JSON.stringify(value)); } catch { /* no persistent storage available */ }
@@ -422,7 +373,7 @@ export default function Home() {
         }
         setBackgroundJob(stored);setPhase(PUSH_STAGES.COMMITTING);
         setProgress(90);
-        setStatus('Đang Push nền.');
+        setStatus(`Đang kiểm tra job GitHub trên máy chủ: ${stored.repo} · ${stored.branch}.`);
       }
     } catch {}
   },[auth.loading,auth.authenticated,auth.user?.login]);
@@ -438,7 +389,7 @@ export default function Home() {
         if (!alive) return;
         if (state.status==='pending' || state.status==='running') {
           setPhase(PUSH_STAGES.COMMITTING);setProgress(90);
-          setStatus('Đang Push nền. Có thể khóa màn hình.');
+          setStatus(`GitHub đang xử lý trên server: ${state.repo} · ${state.branch}. Có thể chuyển ứng dụng hoặc khóa màn hình.`);
           return;
         }
         setBackgroundJob(null);clearBackgroundJob();
@@ -460,7 +411,7 @@ export default function Home() {
         setStatus('Job Push đã dừng hoặc chưa xác minh. Kiểm tra HEAD GitHub; không gửi lại ZIP.');
         setError(state.result?.reason || `Job trên máy chủ: ${state.status}. Vào Recovery Center để xác minh.`);
       } catch(e) {
-        if(alive) setStatus('Chưa lấy được tiến độ. Sẽ tự kiểm tra khi có mạng.');
+        if(alive) setStatus(`Không đọc được trạng thái Push trên server (${backgroundJob.repo}). Khi có mạng, ứng dụng sẽ tự kiểm tra lại.`);
       } finally {querying=false;}
     }
     inspect();
@@ -771,16 +722,13 @@ export default function Home() {
     if (isMobileViewport()) { setDecisionSheetOpen(true); return; }
     goToDecision();
   };
-  const zipStageView = zipStageUi(zipStage,file);
-  const canSubmitPush = pushReadiness.ready && zipStageView.ready &&
-    (preview?.identity?.severity !== 'critical' || projectMismatchConfirmed) && !backgroundJob;
+  const canSubmitPush = pushReadiness.ready && (preview?.identity?.severity !== 'critical' || projectMismatchConfirmed) && !backgroundJob;
   const copyCommitSha = useCallback(async (sha) => {
     if (!/^[a-f0-9]{40}$/i.test(sha || '')) return;
     try { await navigator.clipboard.writeText(sha); notify('sha-copied'); }
     catch { setStatus('Không sao chép được SHA. Bạn có thể mở commit trên GitHub để xem.'); }
   }, [notify]);
   const reset = () => {
-    zipStageSeqRef.current++;zipStageAbortRef.current?.abort();zipStageAbortRef.current=null;setZipStage(null);
     archiveSessionRef.current?.close();
     archiveSessionRef.current = null;
     setDecisionSheetOpen(false); setRiskSheetOpen(false);
@@ -974,7 +922,6 @@ export default function Home() {
       const releaseBranch = releaseStrategy === 'pr'
         ? makeReleaseBranch(file.name, crypto.randomUUID().replaceAll('-', '').slice(0, 8)) : null;
       setPreview({ archive, remote, changes, insights, identity, input: { owner: input.owner, repo: input.repo, branch: input.branch }, mode, filename: file.name, releaseStrategy, releaseBranch });
-      if(changes.length)void prepareBackgroundZip(file,input,archiveMode);
       setFileDetailsOpen(reviewDisclosureDefaultOpen(changes.length));
       setChangeFilter('all'); setReviewSearch(''); setExcludedPaths([]); setDiffViewer(null); diffRequestRef.current += 1;
       setConfirmed(false); setSyncConfirmed(false); setSensitiveConsent(false); setProjectMismatchConfirmed(false);
@@ -1164,50 +1111,149 @@ export default function Home() {
   }
 
   async function push() {
-    if (!preview || !selectedChanges.length || (requiresConsent && !sensitiveConsent) || !confirmed ||
-      (mode === 'sync' && stats?.delete > 0 && !syncConfirmed) || busy || pendingCommit || pendingPR ||
-      backgroundJob || !canSubmitPush || !zipStageView.ready) return;
-    setDecisionSheetOpen(false);setRiskSheetOpen(false);
-    setBusy(true);setResult(null);setError('');setErrorHint('');setProgress(0);setTransfer(null);
-    setPhase(PUSH_STAGES.COMMITTING);setStatus('Đang giao tác vụ Push cho server...');
+    if (!preview || !selectedChanges.length || (requiresConsent && !sensitiveConsent) || !confirmed || (mode === 'sync' && stats?.delete > 0 && !syncConfirmed) || busy || pendingCommit || pendingPR || backgroundJob || !canSubmitPush) return;
+    setDecisionSheetOpen(false); setRiskSheetOpen(false);
+    setBusy(true); setResult(null); setError(''); setErrorHint(''); setProgress(0); setTransfer(null);
+    setPhase(PUSH_STAGES.UPLOADING);
+    setStatus('Đang chuyển các file lên GitHub. Cần giữ ứng dụng mở đến khi server nhận job Push.');
+    let commitPayload = null;
     try {
-      const input=getInputs();
-      if(input.owner!==preview.input.owner||input.repo!==preview.input.repo||input.branch!==preview.input.branch||
-        mode!==preview.mode||file?.name!==preview.filename||releaseStrategy!==preview.releaseStrategy)
-        throw new Error('Cấu hình thay đổi. Hãy Review ZIP lại.');
-      if(!online)throw new Error('Không có kết nối Internet.');
-      const prRequest=releaseStrategy==='pr' ? {
-        owner:input.owner,repo:input.repo,baseBranch:input.branch,
-        sourceBranch:preview.releaseBranch,title:commitMessage.slice(0,120),
-      }:null;
-      if(releaseStrategy==='pr'&&!preview.releaseBranch)throw new Error('Chưa có branch Pull Request.');
-      const data={owner:input.owner,repo:input.repo,baseBranch:input.branch,
-        branch:prRequest?.sourceBranch||input.branch,expectedHead:preview.remote.head,
-        message:commitMessage,mode,filename:file.name,archiveMode,
-        zipTicket:zipStage.ticket,zipPathname:zipStage.pathname,
-        selectedChanges:selectedChanges.map(change=>({path:change.path,kind:change.kind,mode:change.mode,
-          bytes:change.bytes,...(change.kind!=='delete'?{sha:preview.archive.files.find(f=>f.path===change.path)?.sha}:{})})),
-        allowSensitiveCommit:requiresConsent&&sensitiveConsent,
-        allowSyncDeletion:mode==='sync'&&syncConfirmed,
-        ...(prRequest?{prRequest}:{}),
-      };
-      // The same request is safe to retry: the server's durable idempotency hook
-      // binds the ZIP, user, HEAD and complete Review selection.
-      let accepted;
-      try {accepted=await requestOnce('background-push/start',data);}
-      catch(e) {if(!e.network)throw e;accepted=await requestOnce('background-push/start',data);}
-      if(!accepted.runId||!accepted.receipt)throw new Error('Server chưa nhận tác vụ Push.');
-      const job={runId:accepted.runId,receipt:accepted.receipt,
-        repo:`${input.owner}/${input.repo}`,branch:data.branch,
-        sourceBranch:prRequest?.sourceBranch||'',startedAt:Date.now()};
-      saveBackgroundJob(job);setBackgroundJob(job);
-      setProgress(10);setStatus('Đã nhận Push nền. Có thể khóa màn hình.');
       goToTab('activity');
-    } catch(e) {
-      setDecisionSheetOpen(true);
-      setPhase(PUSH_STAGES.FAILED);setError(e.message||'Server chưa nhận Push.');setErrorHint(e.hint||'');setStatus('Không giao được Push nền.');
+      if (!online) throw new Error('Thiết bị đang offline. Hãy kết nối Internet rồi thử lại.');
+      const input = getInputs();
+      if (input.owner !== preview.input.owner || input.repo !== preview.input.repo || input.branch !== preview.input.branch || mode !== preview.mode || file?.name !== preview.filename || releaseStrategy !== preview.releaseStrategy) {
+        throw new Error('Cấu hình đã thay đổi. Hãy preview lại.');
+      }
+      // Validate only selected changes: an excluded workflow must not require Workflows: write.
+      const workflowPaths = selectedChanges.filter(c => /^\.github\/workflows\/[^/]+\.ya?ml$/i.test(c.path)).map(c => c.path);
+      await api('preflight', { ...input, workflowPaths });
+      let commitInput = input;
+      let expectedCommitHead = preview.remote.head;
+      let prRequest = null;
+      if (releaseStrategy === 'pr') {
+        if (!preview.releaseBranch) throw new Error('Thiếu branch PR. Hãy Review ZIP lại.');
+        setStatus('Đang tạo branch riêng từ HEAD đã review (không thay đổi main)...');
+        await requestOnce('pull-request/prepare', { owner: input.owner, repo: input.repo,
+          baseBranch: input.branch, sourceBranch: preview.releaseBranch, expectedBaseHead: preview.remote.head });
+        commitInput = { ...input, branch: preview.releaseBranch };
+        prRequest = { owner:input.owner, repo:input.repo, baseBranch:input.branch,
+          sourceBranch:preview.releaseBranch, title:commitMessage.slice(0,120) };
+      }
+      // Refresh expiring GitHub App credentials once before parallel blob workers.
+      // This reduces refresh-token races between concurrent serverless requests.
+      const sessionResponse = await fetch('/api/auth/session', { cache: 'no-store' });
+      const sessionState = await sessionResponse.json().catch(() => ({}));
+      if (!sessionResponse.ok || !sessionState.authenticated) throw new Error('Phiên GitHub App đã hết hạn. Hãy đăng nhập lại trước khi push.');
+      const fingerprint = await manifestFingerprint({ ...commitInput, head: expectedCommitHead, mode,
+        changes: selectedChanges, files: preview.archive.files });
+      const existing = validatedCheckpoint(loadUploadCheckpoint(), fingerprint, selectedChanges, Date.now(), true);
+      const checkpoint = Object.assign(Object.create(null), existing);
+      if (!archiveSessionRef.current) throw new Error('Phiên ZIP đã đóng. Hãy phân tích ZIP lại trước khi Push.');
+      const transferStarted = Date.now();
+      uploadProgressAtRef.current = 0;
+      const largeUploadProgress = new Map();
+      const selectedTotalBytes = selectedChanges.filter(c=>c.kind!=='delete').reduce((n,c)=>n+(preview.archive.files.find(f=>f.path===c.path)?.bytes||0),0);
+      let completedUploadBytes = 0;
+      const uploadOneFile = async (source) => {
+        const bytes=await archiveSessionRef.current.getFile(source.path);
+        if (bytes.byteLength <= LIMITS.directFileBytes) {
+          return api('blob',{owner:input.owner,repo:input.repo,path:source.path,
+            content:encodeBase64(bytes),allowSensitiveUpload:requiresConsent && sensitiveConsent},
+            attempt=>setStatus(`GitHub đang phản hồi chậm. Thử lại (${attempt}/2)...`));
+        }
+        setStatus(`Đang truyền file lớn: ${source.path} (${prettyBytes(bytes.byteLength)})`);
+        const { upload } = await import('@vercel/blob/client');
+        return uploadLargeSourceFile({source,bytes,input,allowSensitiveUpload:requiresConsent && sensitiveConsent,
+          request:requestOnce,uploadPrivate:upload,
+          onUploadProgress:(percentage)=>{
+            largeUploadProgress.set(source.path,percentage);
+            const now=Date.now();
+            if (shouldPublishProgress(uploadProgressAtRef.current,now,percentage>=100)) {
+              uploadProgressAtRef.current=now;
+              const inFlight = Array.from(largeUploadProgress.entries()).reduce((n,[path,pct])=>
+                n+(preview.archive.files.find(f=>f.path===path)?.bytes||0)*pct/100,0);
+              setProgress(Math.min(79,Math.floor((completedUploadBytes+inFlight)/Math.max(1,selectedTotalBytes)*80)));
+              setStatus(`Đang tải ${source.path}: ${Math.floor(percentage)}%`);
+            }
+          }});
+      };
+      const { blobShas, attestations, reused } = await uploadBlobsInBatches({
+        changes: selectedChanges,
+        files: preview.archive.files,
+        existing,
+        concurrency: 2,
+        batchSize: 12,
+        upload: async (source) => {
+          const res=await uploadOneFile(source);
+          largeUploadProgress.delete(source.path);
+          return {sha:res.sha,proof:res.proof};
+        },
+        onCheckpoint: (completed) => {
+          Object.assign(checkpoint, completed);
+          saveUploadCheckpoint(makeCheckpoint(fingerprint, checkpoint));
+        },
+        onProgress: ({ completed, total, batch, totalBatches, reused: reusedCount, completedBytes, totalBytes, uploadedBytes }) => {
+          const now = Date.now();
+          if (!shouldPublishProgress(uploadProgressAtRef.current, now, completed >= total)) return;
+          uploadProgressAtRef.current = now;
+          completedUploadBytes=completedBytes;
+          setProgress(Math.round((completedBytes / Math.max(1, totalBytes)) * 80));
+          setTransfer({ ...transferEstimate(uploadedBytes, Math.max(0, totalBytes - (completedBytes - uploadedBytes)), now - transferStarted), completed, total, batch, totalBatches, reused: reusedCount, completedBytes, totalBytes });
+          setStatus(`Git blobs: ${completed}/${total} · Batch ${batch}/${totalBatches}${reusedCount ? ` · Phục hồi ${reusedCount} file` : ''}`);
+        },
+      });
+      // A large batch can outlive the 60-minute signed security proof.
+      // Refresh expiring proofs by re-reading/verifying bytes and re-scanning on server,
+      // never by extending their client-side expiry or bypassing validation.
+      setStatus('Đang kiểm tra thời hạn chứng nhận bảo mật trước Commit...');
+      await refreshExpiringAttestations({ changes:selectedChanges,files:preview.archive.files,blobShas,attestations,
+        onCheckpoint:(path,item)=>{checkpoint[path]=item;saveUploadCheckpoint(makeCheckpoint(fingerprint,checkpoint));},
+        upload:async source=>{
+          const res=await uploadOneFile(source);
+          return {sha:res.sha,proof:res.proof};
+        },
+        onProgress:(done,total)=>setStatus(`Gia hạn chứng nhận an toàn: ${done}/${total} file...`),
+      });
+      if (reused) setStatus(`Đã tái sử dụng ${reused} Git blob từ lần upload trước; bắt đầu commit...`);
+      const entries = selectedChanges.map((c) => ({ path: c.path, mode: c.mode, sha: c.kind === 'delete' ? null : blobShas.get(c.path), ...(c.kind !== 'delete' ? {proof: attestations.get(c.path)} : {}) }));
+      commitPayload = { ...commitInput, expectedHead: expectedCommitHead, message: commitMessage, entries,
+        allowSensitiveCommit: requiresConsent && sensitiveConsent, ...(prRequest ? { prRequest } : {}) };
+      rememberPending(commitPayload);
+      setPendingCommit(commitPayload);
+      setPhase(PUSH_STAGES.COMMITTING);
+      setProgress(85);
+      setStatus('Đã gửi xong Git blobs. Đang bàn giao Commit/PR cho server...');
+      // IMPORTANT: never retry start blindly after a network timeout. A job may
+      // already have been accepted; preserve the signed journal for Recovery.
+      const accepted = await requestOnce('background-push/start', commitPayload);
+      if (!accepted.runId || !accepted.receipt) throw new Error('Server chưa xác nhận mã job Push.');
+      const job={runId:accepted.runId,receipt:accepted.receipt,repo:`${commitInput.owner}/${commitInput.repo}`,
+        branch:commitInput.branch,sourceBranch:prRequest?.sourceBranch||'',startedAt:Date.now(),
+        journal:{owner:commitPayload.owner,repo:commitPayload.repo,branch:commitPayload.branch,
+          expectedHead:commitPayload.expectedHead,message:commitPayload.message,
+          entries:commitPayload.entries.map(({path,sha,mode})=>({path,sha,mode}))}};
+      saveBackgroundJob(job);
+      setBackgroundJob(job);
+      setProgress(90);
+      setStatus(`Server đã nhận job Push: ${job.repo} · ${job.branch}. Có thể chuyển ứng dụng hoặc khóa màn hình; mở lại Activity để xem kết quả.`);
+    } catch (e) {
+      setError(e.message);
+      setErrorHint(e.hint || '');
       notify('action-failed');
-    } finally {setBusy(false);}
+      setProgress(0);
+      if (commitPayload) {
+        if (releaseStrategy === 'direct' && (e.httpStatus === 403 || e.httpStatus === 422)) {
+          setErrorHint('Nếu main được bảo vệ: nhấn Xác minh push trước. Nếu GitHub xác nhận chưa áp dụng, chọn Pull Request ở Upload, phân tích ZIP lại và push lên branch riêng.');
+        }
+        setPhase(PUSH_STAGES.UNCONFIRMED);
+        setStatus('Kết quả commit chưa chắc chắn. Nhấn “Xác minh push” để kiểm tra GitHub trước khi làm lại.');
+        logLocalAction({kind:'push',state:'pending',repo:`${commitPayload.owner}/${commitPayload.repo}`,message:'Chưa xác minh kết quả commit'});
+      } else {
+        setPhase(PUSH_STAGES.FAILED);
+        setStatus(`Push dừng trước khi tạo commit${e.stage ? ` (bước ${e.stage})` : ''}. Có thể thử lại sau khi kiểm tra lỗi.`);
+        logLocalAction({kind:'push',state:'failed',repo:`${owner}/${repo}`,message:'Dừng trước khi tạo commit'});
+      }
+    } finally { setBusy(false); }
   }
 
   return <>
@@ -1235,7 +1281,7 @@ export default function Home() {
         <span className="desktop-rail-label">GITHUB ACCOUNT</span>
         <strong>{auth.user?.login ? `@${auth.user.login}` : 'Chưa đăng nhập'}</strong>
         <span className="desktop-rail-branch"><Icon name="branch" size={14}/>{chosenRepo ? `${repo} · ${branch}` : 'Chọn repository để bắt đầu'}</span>
-        <span className={`desktop-rail-status${online && pwa.reachable ? ' is-online' : ''}`}>{online && pwa.reachable ? '● Connected' : '● Offline'} · v3.9.20</span>
+        <span className={`desktop-rail-status${online && pwa.reachable ? ' is-online' : ''}`}>{online && pwa.reachable ? '● Connected' : '● Offline'} · v3.9.18</span>
       </div>
     </aside>
     <header className="topbar" role="banner">
@@ -1244,7 +1290,7 @@ export default function Home() {
       <div className="header-actions"><span className="desktop-header-help">
         
         <ContextualHelp tab={activeTab}/>
-      </span>{auth.authenticated && online && pwa.reachable ? <span className="header-connected-mark" role="status" aria-label="GitHub đã kết nối" title={auth.user?.login ? `GitHub: @${auth.user.login} đã kết nối` : 'GitHub đã kết nối'}><Icon name="check" size={17}/></span> : <StatusIndicator online={online && pwa.reachable} authenticated={auth.authenticated} loading={auth.loading}/>}<span className="version">v3.9.20</span></div>
+      </span>{auth.authenticated && online && pwa.reachable ? <span className="header-connected-mark" role="status" aria-label="GitHub đã kết nối" title={auth.user?.login ? `GitHub: @${auth.user.login} đã kết nối` : 'GitHub đã kết nối'}><Icon name="check" size={17}/></span> : <StatusIndicator online={online && pwa.reachable} authenticated={auth.authenticated} loading={auth.loading}/>}<span className="version">v3.9.18</span></div>
     </header>
     <UXViewIntro activeTab={activeTab} key={activeTab} online={online && pwa.reachable} pending={Boolean(pendingCommit || pendingPR)} />
     <PwaStatusBanner online={online} reachable={pwa.reachable} updateAvailable={pwa.updateAvailable} canApplyUpdate={pwa.canApplyUpdate} applyUpdate={pwa.applyUpdate} checking={pwa.checking} checkForUpdates={pwa.checkForUpdates}/>
@@ -1341,10 +1387,6 @@ export default function Home() {
           <article ref={previewRef} className="panel preview-panel" data-mobile-view="home">
             <StepTitle n="03" title="Review & Push" desc="" centerOnMobile/>
             {!preview ? busy && (phase === PUSH_STAGES.ANALYZING || phase === PUSH_STAGES.PREFLIGHT) ? <LoadingSkeleton kind="panel" label="Đang phân tích ZIP và kiểm tra GitHub…"/> : <StatusEmpty icon="scan" title="Chưa có ZIP" description="Chọn ZIP để bắt đầu Review."/> : <>
-              <div className={`zip392-private-zip-status zip392-private-zip-status--${zipStageView.code.toLowerCase()}`} role="status">
-                <span>{zipStageView.label}{zipStageView.code==='FAILED' && <small>{zipStageView.detail}</small>}</span>
-                {zipStageView.retry && <button type="button" onClick={()=>prepareBackgroundZip(file,preview.input,archiveMode)} disabled={busy}>Thử lại</button>}
-              </div>
               <ReviewSummary selected={selectedChanges.length} total={preview.changes.length} bytes={prettyBytes(selectedBytes)} strategy={releaseStrategy} target={preview.input.branch}/>
               <div className="stat-grid"><div><strong className="good">+{stats.add}</strong><span>Thêm</span></div><div><strong className="warn">~{stats.modify}</strong><span>Sửa</span></div><div><strong className="bad">−{stats.delete}</strong><span>Xóa</span></div></div>
               <button type="button" className={`zip396-review-risk-banner zip396-review-risk-banner--${riskSummary.hasCritical ? 'critical' : riskSummary.pendingCount ? 'pending' : riskSummary.items.length ? 'advisory' : 'clear'}`} onClick={focusRiskCenter} aria-label={riskSummary.pendingCount ? `Xem ${riskSummary.pendingCount} cảnh báo cần xác nhận trước khi Push` : 'Xem kết quả kiểm tra rủi ro'}>
@@ -1394,14 +1436,14 @@ export default function Home() {
             </div>
             <div className="zip396-mobile-only">
               {riskSummary.pendingCount > 0 ? <button type="button" className="zip396-mobile-cta zip396-mobile-cta--warning" onClick={focusRiskCenter}>Xử lý {riskSummary.pendingCount} cảnh báo <Icon name="arrow" size={15}/></button>
-                : <button type="button" className="button secondary full zip396-mobile-cta" disabled={busy || !selectedChanges.length} onClick={openDecisionSheet}><Icon name="check" size={17}/> {zipStageView.code==='FAILED' ? 'ZIP lỗi · Xem & thử lại' : confirmed ? 'Kiểm tra & Push' : 'Xác nhận & Push'}</button>}
-
+                : <button type="button" className="button secondary full zip396-mobile-cta" disabled={busy || !selectedChanges.length} onClick={openDecisionSheet}><Icon name="check" size={17}/> {confirmed ? 'Kiểm tra & Push' : 'Xác nhận & Push'}</button>}
+              <p className="zip396-mobile-note">Cần giữ ứng dụng mở khi tải file lên GitHub. Chỉ có thể rời khi Activity báo server đã nhận job.</p>
             </div>
             <div className="zip396-desktop-only">
               {riskSummary.pendingCount > 0 && <button type="button" className="zip392-dock-risk" onClick={focusRiskCenter}>{riskSummary.pendingCount} cảnh báo chưa xác nhận · Xem ngay <Icon name="arrow" size={14}/></button>}
-              <label className="confirm-row zip392-dock-consent"><input type="checkbox" checked={confirmed} disabled={busy || !selectedChanges.length || (requiresConsent && !sensitiveConsent) || (preview.identity?.severity === 'critical' && !projectMismatchConfirmed) || riskSummary.pendingCount > 0} onChange={(e) => setConfirmed(e.target.checked)}/><span>Đồng ý {releaseStrategy === 'pr' ? 'tạo PR' : 'Push'} lên <b>{preview.input.branch}</b>.</span></label>
-
-              <button type="button" className="button primary full zip392-dock-push" disabled={!canSubmitPush} aria-describedby="push-readiness-help" onClick={push}><Icon name="upload" size={17}/> {busy ? 'Đang xử lý...' : !zipStageView.ready ? 'ZIP chưa sẵn sàng' : releaseStrategy === 'pr' ? `Push & Create PR (${selectedChanges.length})` : `Commit & Push (${selectedChanges.length})`}</button>
+              <label className="confirm-row zip392-dock-consent"><input type="checkbox" checked={confirmed} disabled={busy || !selectedChanges.length || (requiresConsent && !sensitiveConsent) || (preview.identity?.severity === 'critical' && !projectMismatchConfirmed) || riskSummary.pendingCount > 0} onChange={(e) => setConfirmed(e.target.checked)}/><span>Tôi đã kiểm tra và đồng ý {releaseStrategy === 'pr' ? 'tạo PR' : 'Push'} lên <b>{preview.input.branch}</b>.</span></label>
+              <p className="zip3918-staging-note">Giữ ứng dụng mở trong lúc chuyển file. Sau khi server nhận job, có thể khóa màn hình hoặc chuyển app.</p>
+              <button type="button" className="button primary full zip392-dock-push" disabled={!canSubmitPush} aria-describedby="push-readiness-help" onClick={push}><Icon name="upload" size={17}/> {busy ? 'Đang xử lý...' : releaseStrategy === 'pr' ? `Push & Create PR (${selectedChanges.length})` : `Commit & Push (${selectedChanges.length})`}</button>
             </div>
           </section>}
           {preview && activeTab === 'home' && <ModalSheet open={riskSheetOpen} onClose={() => setRiskSheetOpen(false)} title="Đánh giá rủi ro" variant="sheet">
@@ -1420,7 +1462,6 @@ export default function Home() {
           </ModalSheet>}
           {preview && activeTab === 'home' && <ModalSheet open={decisionSheetOpen} onClose={() => setDecisionSheetOpen(false)} title={releaseStrategy === 'pr' ? 'Xác nhận tạo Pull Request' : 'Xác nhận Commit & Push'} variant="sheet">
             <div className="zip396-sheet">
-              {error && <div className="zip392-stage-gate zip392-stage-gate--failed" role="alert"><strong>Không thể Push</strong><small>{error}</small>{errorHint && <small>{errorHint}</small>}</div>}
               <div className="zip396-sheet-summary">
                 <strong>{selectedChanges.length}/{preview.changes.length} file đã chọn</strong>
                 <small>{preview.input.owner}/{preview.input.repo} · {preview.input.branch} · {prettyBytes(selectedBytes)}</small>
@@ -1435,21 +1476,16 @@ export default function Home() {
                 <p>{riskSummary.pendingCount > 0 ? 'Kiểm tra và xác nhận rủi ro trước khi Push.' : pushReadiness.detail}</p>
                 <button type="button" className="button secondary full" onClick={focusRiskCenter}><Icon name="arrow" size={16}/> Xem cảnh báo</button>
               </div> : <>
-                {!zipStageView.ready && <div className={`zip392-stage-gate zip392-stage-gate--${zipStageView.code.toLowerCase()}`} role="status">
-                  <strong>{zipStageView.label}</strong>
-                  {zipStageView.detail && <small>{zipStageView.detail}</small>}
-                  {zipStageView.retry && <button type="button" className="button secondary full" onClick={()=>prepareBackgroundZip(file,preview.input,archiveMode)} disabled={busy}>Thử tải ZIP</button>}
-                </div>}
                 <div className="zip397-final-status" role="status"><Icon name="shield" size={17}/> {confirmed ? 'Đã xác nhận Review' : 'Xác nhận để tiếp tục'}</div>
-                <label className="confirm-row zip396-sheet-consent"><input type="checkbox" checked={confirmed} disabled={busy || !selectedChanges.length || (requiresConsent && !sensitiveConsent) || (preview.identity?.severity === 'critical' && !projectMismatchConfirmed)} onChange={(e) => setConfirmed(e.target.checked)}/><span>Đồng ý {releaseStrategy === 'pr' ? 'tạo PR' : 'Push'} lên <b>{preview.input.branch}</b>.</span></label>
-                <button type="button" className="button primary full zip396-sheet-push" disabled={!canSubmitPush} aria-describedby="push-readiness-help" onClick={() => push()}><Icon name="upload" size={17}/> {busy ? 'Đang xử lý...' : !zipStageView.ready ? 'ZIP chưa sẵn sàng' : releaseStrategy === 'pr' ? `Push & Create PR (${selectedChanges.length})` : `Commit & Push (${selectedChanges.length})`}</button>
+                <label className="confirm-row zip396-sheet-consent"><input type="checkbox" checked={confirmed} disabled={busy || !selectedChanges.length || (requiresConsent && !sensitiveConsent) || (preview.identity?.severity === 'critical' && !projectMismatchConfirmed)} onChange={(e) => setConfirmed(e.target.checked)}/><span>Tôi đã kiểm tra và đồng ý {releaseStrategy === 'pr' ? 'tạo PR' : 'Push'} lên <b>{preview.input.branch}</b>.</span></label>
+                <button type="button" className="button primary full zip396-sheet-push" disabled={!canSubmitPush} aria-describedby="push-readiness-help" onClick={() => push()}><Icon name="upload" size={17}/> {busy ? 'Đang xử lý...' : releaseStrategy === 'pr' ? `Push & Create PR (${selectedChanges.length})` : `Commit & Push (${selectedChanges.length})`}</button>
               </>}
             </div>
           </ModalSheet>}
           <article ref={activityRef} className="panel activity-panel" data-mobile-view="activity"><div id="activity-live-flow" className="activity-title"><div><span className="pro-overline">LIVE OPERATIONS</span><h2>Live Activity</h2>{(busy || pendingCommit || pendingPR) && (chosenRepo || pendingCommit || pendingPR) && <p className="zip3917-activity-repo" aria-label="Repository GitHub đang xử lý"><Icon name="branch" size={15}/> <strong>{pendingCommit ? `${pendingCommit.owner}/${pendingCommit.repo}` : pendingPR ? `${pendingPR.owner}/${pendingPR.repo}` : `${owner}/${repo}`}</strong><span>· {pendingCommit?.branch || pendingPR?.baseBranch || branch}</span></p>}</div><span className={`activity-dot ${busy ? 'pulse' : ''}`} aria-label={busy ? 'Đang thực hiện thao tác' : 'Không có thao tác đang chạy'}/></div>
             {phase === PUSH_STAGES.IDLE && !busy && !result && !pendingCommit && !pendingPR && <ActivityEmpty canUpload={chosenRepo} onUpload={() => goToTab('home')}/>}
             <LiveActivityFocus presentation={activityFocus}/>
-            {backgroundJob && <div className="zip3918-background-job" role="status"><strong>Đang Push nền</strong><span>{backgroundJob.repo} · {backgroundJob.branch}</span><small>Có thể khóa màn hình.</small></div>}
+            {backgroundJob && <div className="zip3918-background-job" role="status"><strong>Đã chuyển xử lý sang server</strong><span>{backgroundJob.repo} · {backgroundJob.branch}</span><small>Có thể chuyển ứng dụng hoặc khóa màn hình. Mở lại Activity để xem kết quả. Không Push lại khi job đang chạy.</small></div>}
             {(phase !== PUSH_STAGES.IDLE || busy || result || pendingCommit || pendingPR) && <div className={`push-timeline ${hasPrFlow ? 'with-pr' : ''}`}  aria-label="Tiến trình push và tạo PR">{timeline.map((step, index) => <div key={step.id} className={`timeline-step timeline-${step.state}`}><span className="timeline-icon">{step.state === 'complete' ? <Icon name="check" size={14}/> : index + 1}</span><div><strong>{({validate:'Validate',upload:'Upload',commit:'Commit',verify:'Verify',pr:'Open PR'})[step.id]}</strong><small>{({complete:'Hoàn tất',active:'Đang xử lý',uncertain:'Chưa xác minh',failed:'Cần kiểm tra',waiting:'Chờ xử lý'})[step.state]}</small></div></div>)}</div>}
             {phase === PUSH_STAGES.SUCCEEDED && !pendingCommit && !pendingPR && <div className="workflow-complete"><div><strong>Đã xác minh trên GitHub</strong><small>Bạn có thể bắt đầu bản ZIP tiếp theo mà không cần chọn lại repository.</small></div><button type="button" className="button primary" onClick={startNextVersion} disabled={busy}>Push bản tiếp theo <Icon name="arrow" size={16}/></button></div>}
             <div className="progress-track" role="progressbar" aria-label="Tiến độ xử lý" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="progress-fill" style={{ width: `${progress}%` }}/></div><p className="status-text" role="status">{status || 'Sẵn sàng nhận file ZIP.'}</p>
@@ -1491,7 +1527,7 @@ export default function Home() {
                 {workspaceOpen && <WorkspacePanel hostView="settings" key={`${owner}/${repo}@${branch}`} authenticated={auth.authenticated} owner={owner} repo={repo} branch={branch} online={online} busy={busy} onBack={() => {workspaceDirtyRef.current=false;setWorkspaceOpen(false);}} onDirtyChange={onWorkspaceDirtyChange} api={api} onCommit={(outcome)=>{reset();logLocalAction({kind:'quick-edit',state:'success',repo:`${owner}/${repo}`,sha:outcome?.sha,message:'Quick Edit saved'});}}/>}
               </div>
             </details>
-            <div className="settings-info"><span>Phiên bản</span><strong>v3.9.20</strong></div>
+            <div className="settings-info"><span>Phiên bản</span><strong>v3.9.18</strong></div>
             <div className="settings-info"><span>PWA</span><strong>{pwa.updateAvailable ? 'Có bản cập nhật' : pwa.reachable ? 'Đã kết nối' : 'Offline / Không phản hồi'}</strong></div>
             <button type="button" className="button secondary full" disabled={!online || pwa.checking} onClick={pwa.checkForUpdates}>{pwa.checking ? 'Đang kiểm tra bản mới...' : 'Kiểm tra cập nhật PWA'}</button>
             <div className="settings-info"><span>Chế độ GitHub</span><strong>GitHub App · User Token</strong></div>
@@ -1502,7 +1538,7 @@ export default function Home() {
         </div>
       </section>
     </main>
-    <footer><span>Zipverra · v3.9.20</span><span>GitHub App · <span className="accent">Vercel Ready</span></span></footer>
+    <footer><span>Zipverra · v3.9.18</span><span>GitHub App · <span className="accent">Vercel Ready</span></span></footer>
   </div>
   <ModalSheet open={Boolean(preview && diffViewer && activeTab === 'home')} title={`Diff · ${diffViewer?.path || ''}`}
     onClose={() => { diffRequestRef.current += 1; setDiffViewer(null); }} variant="diff">

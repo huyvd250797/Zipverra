@@ -11,7 +11,7 @@ const MiB=1024*1024;
 const SH='a'.repeat(40);
 const encodeProof=(exp)=>Buffer.from(JSON.stringify({v:1,exp})).toString('base64url')+'.signature';
 
-test('v3.9.20 capacity profiles are explicit, bounded, and non-persistent',()=>{
+test('v3.9.18 capacity profiles are explicit, bounded, and non-persistent',()=>{
   assert.deepEqual(archiveCapacity('standard'),{zipBytes:120*MiB,unpackedBytes:240*MiB});
   assert.deepEqual(archiveCapacity('extended'),{zipBytes:200*MiB,unpackedBytes:400*MiB});
   assert.equal(LIMITS.zipBytes,120*MiB);
@@ -130,7 +130,7 @@ test('long-running renewal rejects a proof that became short-lived before Commit
 test('UI obtains bytes only when necessary; existing GitHub server safety is unchanged',()=>{
   const page=source('app/page.jsx');
   assert.match(page,/await archiveSessionRef\.current\.getFile\(localFile\.path\)/);
-  assert.match(source('lib/background-zip-worker.js'),/await reader\.getFile\(changed\.path\)/);
+  assert.match(page,/await archiveSessionRef\.current\.getFile\(source\.path\)/);
   assert.match(page,/refreshExpiringAttestations/);
   assert.match(page,/Tiếp tục · 200 MiB/);
   assert.match(page,/setArchiveMode\(capacityMode\)/);
