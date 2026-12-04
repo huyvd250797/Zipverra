@@ -40,11 +40,12 @@ test('all app/lib relative static imports resolve to bundled files before deploy
 test('Vercel Blob callback route uses correct root lib paths and keeps security gates', () => {
   const path = join(root, 'app/api/large-upload/route.js');
   const code = readFileSync(path, 'utf8');
-  for (const name of ['auth/session.js', 'auth/github-app.js', 'large-blob-ticket.js', 'constants.js']) {
+  for (const name of ['auth/session.js', 'auth/github-app.js', 'large-blob-ticket.js', 'blob-auth.js']) {
     assert.ok(code.includes(`from '../../../lib/${name}'`), `${name} must resolve from app/api/large-upload`);
   }
   assert.match(code, /checkOrigin\(request\)/);
   assert.match(code, /resolveAppSession\(request\)/);
   assert.match(code, /verifyLargeBlobTicket\(clientPayload,session,pathname\)/);
-  assert.match(code, /allowedContentTypes:\['application\/octet-stream'\]/);
+  assert.match(code, /largeBlobUploadConstraints\(pathname,proof\)/);
+  assert.match(readFileSync(join(root, 'lib/blob-auth.js'), 'utf8'), /allowedContentTypes:\['application\/octet-stream'\]/);
 });

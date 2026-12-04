@@ -1,3 +1,10 @@
+## v3.9.19 — Vercel Blob OIDC Compatibility Fix (2026-12-04)
+- Baseline v3.9.18; không khôi phục các phiên bản đã rollback.
+- SDK @vercel/blob 2.9.0; ưu tiên OIDC và hỗ trợ token cũ.
+- Client upload Presigned URL, giới hạn đúng pathname, dung lượng, MIME, hạn dùng; giữ kiểm tra session, origin, SHA và consent.
+- Đồng bộ xác thực cho ticket, upload, finalize, discard và cleanup.
+- Giữ giao diện, giới hạn và luồng background Commit/Verify/PR của v3.9.18.
+
 ## v3.9.18 — Durable Server Push (2026-11-16)
 - Upload blobs & security proofs vẫn thực hiện foreground; sau khi server xác nhận job, Commit/Verify/PR chạy trong Vercel Workflow, độc lập với iPhone.
 - Idempotency hook chống duplicate, status receipt HMAC gắn GitHub account, session mã hóa, status poll + resume/recovery; không tự retry mutation chưa rõ kết quả.

@@ -1,9 +1,9 @@
 {
   "name": "zipverra",
-  "version": "3.9.18",
+  "version": "3.9.19",
   "private": true,
   "type": "module",
-  "description": "Zipverra Pro v3.9.18 — Durable Background Commit, Verify & PR after Git blob upload",
+  "description": "Zipverra Pro v3.9.19 — Vercel Blob OIDC Compatibility Fix",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "jszip": "^3.10.1",
-    "@vercel/blob": "^2.3.0",
+    "@vercel/blob": "2.9.0",
     "next": "^16.4.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
