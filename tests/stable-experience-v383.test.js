@@ -44,14 +44,14 @@ test('parse bounded package name; invalid manifests yield no identity',()=>{
  assert.equal(packageNameFromText('not json'),'');
  assert.equal(packageNameFromArchive([{path:'package.json',data:new Uint8Array([0]),bytes:1}]),'');
 });
-test('advisory mismatch warning requires explicit checkbox, never alters GitHub API',()=>{
- assert.match(page,/<ReviewRiskCenter summary={riskSummary}/);
- assert.match(source('app/components/ReviewRiskCenter.jsx'), /Tôi đã kiểm tra/);
- assert.match(page,/setProjectMismatchConfirmed\(false\)/);
- assert.match(page,/pushReadiness.ready && riskSummary.pendingCount === 0 && \(preview\?\.identity\?\.severity !== 'critical' \|\| projectMismatchConfirmed\)/);
+test('strong mismatch blocks Push in UI and GitHub mutation path',()=>{
+ assert.match(page,/className="zip396-sheet z311-unified-consent"/);
+ assert.match(source('app/components/ReviewRiskCenter.jsx'), /Đã chặn Push/);
+ assert.match(page,/preview\?\.identity\?\.severity !== 'critical'/);
+ assert.match(page,/pushReadiness.ready && riskSummary.pendingCount === 0 && preview\?\.identity\?\.severity !== 'critical'/);
  assert.match(page,/disabled=\{!canSubmitPush\}/);
- assert.match(source('app/components/ReviewRiskCenter.jsx'), /nguy cơ nhầm dự án/);
- assert.doesNotMatch(source('app/api/github/commit/route.js'),/projectMismatch/);
+ assert.match(source('app/components/ReviewRiskCenter.jsx'), /Đã chặn Push/);
+ assert.match(source('lib/github.js'),/await assertCommitProjectIdentity\(token,data,current\)/);
 });
 test('app logo and repo reload return to initial selections but do not erase uncertain journal',()=>{
  assert.match(page, /function restartWorkspace\(\)/);

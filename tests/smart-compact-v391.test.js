@@ -7,11 +7,11 @@ const page = read('app/page.jsx');
 const css = read('app/styles/smart-compact-v391.css');
 const layout = read('app/layout.jsx');
 
-test('v3.10.0 package, runtime and PWA cache are aligned', () => {
-  assert.equal(APP_VERSION, '3.10.0');
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
-  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.0/);
-  assert.match(page,/Zipverra · v3\.10\.0/);
+test('v3.10.1 package, runtime and PWA cache are aligned', () => {
+  assert.equal(APP_VERSION, '3.10.1');
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
+  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.1/);
+  assert.match(page,/Zipverra · v3\.10\.1/);
 });
 test('Smart Compact CSS loads after desktop, archive, modal and mobile layers', () => {
   for(const previous of ['mobile-layout-v340.css','modal-motion-v360.css','large-archive-v389.css','desktop-workspace-v390.css']){
@@ -56,7 +56,7 @@ test('mobile keeps native five-stage workflow and comfortable touch targets', ()
 });
 test('critical review, deletion confirmation and GitHub push gates are not collapsed by compact CSS', () => {
   assert.doesNotMatch(css, /(?:security-review|review-risk-center|risk-center|sync-confirm|premium-review-confirm|push-button)\s*\{[^}]*display:\s*none/);
-  for(const identity of ['<ReviewRiskCenter','<ReviewReadiness','<ReviewSummary','confirmed','syncConfirmed','projectMismatchConfirmed']){
+  for(const identity of ['z311-unified-consent','<ReviewReadiness','<ReviewSummary','confirmed','syncConfirmed','z311-mismatch']){
     assert.ok(page.includes(identity),identity);
   }
 });

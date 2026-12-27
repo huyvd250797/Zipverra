@@ -1,10 +1,12 @@
-# Zipverra Pro v3.10.0 — Modern UI/UX & Brand Identity
+# Zipverra Pro v3.10.1 — Streamlined Push & Project Identity Protection
 
-**Bản hiện tại:** [RELEASE_V3100.md](RELEASE_V3100.md) · [QA_CHECKLIST_V3100.md](QA_CHECKLIST_V3100.md).
+**Bản hiện tại:** [RELEASE_V3101.md](RELEASE_V3101.md).
 
-Giao diện Navy/Cyan, logo mới, Review bottom sheet/mobile và large modal/desktop. Giữ nguyên API và OIDC của v3.9.19. Cần kiểm thử Preview trước khi dùng production.
+Xác nhận Push gọn, Activity timeline, Success sheet/modal, kiểm tra danh tính dự án phía client và server. Giữ cấu hình OIDC và logo Navy/Cyan. Kiểm thử Preview trước production.
 
 ## Các phiên bản trước
+
+**v3.10.0:** Navy/Cyan, logo Z, Review sheet/modal. [Release](RELEASE_V3100.md).
 
 **v3.9.19:** Hỗ trợ Private Vercel Blob qua OIDC (`BLOB_STORE_ID` và `BLOB_WEBHOOK_PUBLIC_KEY`) hoặc token cũ (`BLOB_READ_WRITE_TOKEN`). Với OIDC, upload trực tiếp dùng Presigned URL, không cần token cố định. Giữ nguyên quy trình Push v3.9.18. Xem [RELEASE_V3919.md](RELEASE_V3919.md).
 

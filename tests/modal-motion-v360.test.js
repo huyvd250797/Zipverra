@@ -11,8 +11,8 @@ const layout = read('app/layout.jsx');
 const safe = { hasPreview:true, selectedCount:20, critical:0, authenticated:true,
   online:true, busy:false, pending:false, confirmed:false, syncDeleteCount:0, syncConfirmed:false };
 
-test('v3.10.0 includes modal-motion override after all prior UI layers',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
+test('v3.10.1 includes modal-motion override after all prior UI layers',()=>{
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
   assert.match(layout,/import '\.\/styles\/modal-motion-v360\.css'/);
   assert.ok(layout.indexOf('premium-workflow-v350.css') < layout.indexOf('modal-motion-v360.css'));
 });
@@ -21,7 +21,7 @@ test('review exposes summary and risk entry, with independent final confirmation
   const risk=page.indexOf('className={`zip396-review-risk-banner');
   const files=page.indexOf('className="premium-review-files"');
   const diagnostics=page.indexOf('className="premium-review-diagnostics"');
-  const decision=page.indexOf('className="zip396-sheet"');
+  const decision=page.indexOf('className="zip396-sheet z311-unified-consent"');
   assert.ok(overview>0 && overview<risk && risk<files && files<diagnostics && diagnostics<decision);
   assert.match(page,/className="z310-review-footer"/);
   assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1);
@@ -41,12 +41,12 @@ test('Critical risk blocks quick commit even after consent and highlights file p
   const component=read('app/components/PremiumWorkflow.jsx');
   assert.match(component,/premium-risk-\$\{tone\}/);
   assert.match(component,/criticalPaths\.join/);
-  assert.match(page,/disabled=\{busy \|\| !selectedChanges\.length \|\| \(requiresConsent && !sensitiveConsent\)/);
+  assert.match(page,/disabled=\{!canSubmitPush\}/);
 });
 test('Sync deletion requires its own checkbox before quick push',()=>{
   assert.equal(reviewReadiness({...safe,confirmed:true,syncDeleteCount:3}).code,'SYNC');
   assert.equal(reviewReadiness({...safe,confirmed:true,syncDeleteCount:3,syncConfirmed:true}).ready,true);
-  assert.match(page,/onSyncConsent=\{\(value\) => \{ setSyncConfirmed\(value\); setConfirmed\(false\); \}\}/);
+  assert.match(page,/checked=\{syncConfirmed\}/);
   assert.match(read('app/components/ReviewRiskCenter.jsx'), /checked=\{item.approved\}/);
 });
 test('pending / offline / busy actions never enable quick commit',()=>{
@@ -71,7 +71,7 @@ test('native dialog traps focus, Escape closes, background locked and focus retu
   assert.match(modal,/dialog\.showModal\(\)/);
   assert.match(modal,/event\.preventDefault\(\); requestClose\(\)/);
   assert.match(modal,/opener\.focus\?\.\(\{ preventScroll: true \}\)/);
-  assert.match(modal,/dialog\.querySelector\('\.zip-modal-close'\)\?\.focus/);
+  assert.match(modal,/dialog\.querySelector\('\.zip-modal-header strong'\)\?\.focus/);
   assert.match(modal,/viewport\?\.addEventListener\('resize'/);
   assert.match(modal,/viewport\?\.removeEventListener\('resize'/);
   assert.match(css,/--zip-keyboard-inset/);

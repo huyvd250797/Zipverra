@@ -194,10 +194,10 @@ test('UI offers PR strategy, Activity recovery, PR Manager in Repos and no sixth
  const {readFileSync}=await import('node:fs');
  const src=readFileSync(new URL('../app/page.jsx',import.meta.url),'utf8');
  const manager=readFileSync(new URL('../app/components/BranchPrPanel.jsx',import.meta.url),'utf8');
- assert.match(src,/Direct Push/);assert.match(src,/Push & Create PR/);
+ assert.match(src,/Direct Push/);assert.match(src,/Xác nhận Push & PR/);
  assert.match(src,/completeVerified/);assert.match(src,/retryPendingPR/);
  assert.match(src,/BranchPrPanel/);assert.match(manager,/MERGE/);
- assert.match(src,/v3\.10\.0/);
+ assert.match(src,/v3\.10\.1/);
 });
 
 test('base branch moving during POST create is still rejected even if release ref exists',async()=>{

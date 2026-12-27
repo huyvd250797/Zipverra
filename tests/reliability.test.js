@@ -53,6 +53,7 @@ test('lost PATCH response but updated remote branch is reported as verified succ
   const previous = globalThis.fetch;
   let head = A, patchCount = 0, createCount = 0;
   globalThis.fetch = async (url, opts = {}) => {
+    if(url.endsWith(`/git/blobs/${B}`)&&opts.method==='GET')return response(200,{sha:B,encoding:'base64',size:6,content:Buffer.from('# Demo').toString('base64')});
     if (url.includes('/user/installations?')) return response(200, { installations: [{ id: 42, account: { login: 'team' }, permissions: { contents: 'write', workflows: 'write' } }] });
     if (url.includes('/user/installations/42/repositories')) return response(200, { repositories: [{ full_name: 'team/demo', permissions: { push: true } }] });
     if (url.endsWith('/repos/team/demo') && opts.method === 'GET') return response(200, { permissions: { push: true }, archived: false });
@@ -79,6 +80,7 @@ test('repeated commit request detects prior matching commit without mutation', a
   const previous = globalThis.fetch;
   let mutations = 0;
   globalThis.fetch = async (url, opts = {}) => {
+    if(url.endsWith(`/git/blobs/${B}`)&&opts.method==='GET')return response(200,{sha:B,encoding:'base64',size:6,content:Buffer.from('# Demo').toString('base64')});
     if (url.includes('/user/installations?')) return response(200, { installations: [{ id: 42, account: { login: 'team' }, permissions: { contents: 'write', workflows: 'write' } }] });
     if (url.includes('/user/installations/42/repositories')) return response(200, { repositories: [{ full_name: 'team/demo', permissions: { push: true } }] });
     if (url.endsWith('/repos/team/demo') && opts.method === 'GET') return response(200, { permissions: { push: true }, archived: false });
@@ -99,6 +101,7 @@ test('repeated commit request detects prior matching commit without mutation', a
 test('verification detects unchanged head without commit mutation', async () => {
   const previous = globalThis.fetch;
   globalThis.fetch = async (url, opts = {}) => {
+    if(url.endsWith(`/git/blobs/${B}`)&&opts.method==='GET')return response(200,{sha:B,encoding:'base64',size:6,content:Buffer.from('# Demo').toString('base64')});
     if (url.includes('/user/installations?')) return response(200, { installations: [{ id: 42, account: { login: 'team' }, permissions: { contents: 'write', workflows: 'write' } }] });
     if (url.includes('/user/installations/42/repositories')) return response(200, { repositories: [{ full_name: 'team/demo', permissions: { push: true } }] });
     if (url.endsWith('/repos/team/demo') && opts.method === 'GET') return response(200, { permissions: { push: true }, archived: false });
@@ -117,6 +120,7 @@ test('uncertain PATCH with changed unrelated HEAD refuses to report success or r
   const previous = globalThis.fetch;
   let patchCount = 0, head = A;
   globalThis.fetch = async (url, opts = {}) => {
+    if(url.endsWith(`/git/blobs/${B}`)&&opts.method==='GET')return response(200,{sha:B,encoding:'base64',size:6,content:Buffer.from('# Demo').toString('base64')});
     if (url.includes('/user/installations?')) return response(200, { installations: [{ id: 42, account: { login: 'team' }, permissions: { contents: 'write', workflows: 'write' } }] });
     if (url.includes('/user/installations/42/repositories')) return response(200, { repositories: [{ full_name: 'team/demo', permissions: { push: true } }] });
     if (url.endsWith('/repos/team/demo') && opts.method === 'GET') return response(200, { permissions: { push: true }, archived: false });
@@ -147,6 +151,7 @@ test('transient PATCH retries identical commit SHA only once when branch remains
   const oldFetch = globalThis.fetch;
   let head = A, patchCount = 0, commitCreates = 0, patchSha = [];
   globalThis.fetch = async (url, opts = {}) => {
+    if(url.endsWith(`/git/blobs/${B}`)&&opts.method==='GET')return response(200,{sha:B,encoding:'base64',size:6,content:Buffer.from('# Demo').toString('base64')});
     if (url.includes('/user/installations?')) return response(200, { installations: [{ id: 42, account: { login: 'team' }, permissions: { contents: 'write', workflows: 'write' } }] });
     if (url.includes('/user/installations/42/repositories')) return response(200, { repositories: [{ full_name: 'team/demo', permissions: { push: true } }] });
     if (url.endsWith('/repos/team/demo') && opts.method === 'GET') return response(200, { permissions: { push: true }, archived: false });
@@ -181,7 +186,7 @@ test('new mobile status and recovery actions are present without losing 1.3.3 sa
   assert.match(page, /Xác minh push trên GitHub/);
   assert.match(page, /JOURNAL_KEY/);
   assert.match(page, /phase\.replaceAll/);
-  assert.match(page, /v3\.10\.0/);
+  assert.match(page, /v3\.10\.1/);
   assert.match(css, /safe-area-inset-top/);
   assert.match(css, /recovery-banner/);
 });

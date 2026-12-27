@@ -34,7 +34,7 @@ export const ReviewRiskCenter = memo(function ReviewRiskCenter({
         {item.kind === 'security' && <button type="button" className="review-risk-link" onClick={item.required ? onSecurityDecision : onShowDetails} disabled={busy}>
           {item.required ? (item.approved ? 'Xem lại xác nhận' : 'Kiểm tra bảo mật') : 'Chi tiết bảo mật'} <span aria-hidden="true">→</span>
         </button>}
-        {item.kind === 'identity' && item.required && <label className="review-risk-approval"><input type="checkbox" checked={item.approved} disabled={busy} onChange={event => onMismatchConsent(event.target.checked)}/><span>Tôi đã kiểm tra <b>{owner}/{repo}</b> · <b>{branch}</b> và chấp nhận nguy cơ nhầm dự án.</span></label>}
+        {item.kind === 'identity' && item.required && <p role="alert">Đã chặn Push. Đổi repository hoặc ZIP.</p>}
         {item.kind === 'sync' && <label className="review-risk-approval"><input type="checkbox" checked={item.approved} disabled={busy} onChange={event => onSyncConsent(event.target.checked)}/><span>Tôi đồng ý xóa {item.count} file trên GitHub.</span></label>}
       </div>)}
     </div> : <p className="review-risk-clean">Không có cảnh báo cần xử lý.</p>}

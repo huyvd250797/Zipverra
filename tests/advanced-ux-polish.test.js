@@ -8,11 +8,11 @@ const ready = { hasPreview:true, selectedCount:3, critical:0, authenticated:true
   pending:false, confirmed:true, syncDeleteCount:0, syncConfirmed:false };
 
 test('v3.0 stable release keeps full PWA version and stylesheet', () => {
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
-  assert.match(read('lib/pwa-reliability.js'), /APP_VERSION = '3\.10\.0'/);
-  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.0/);
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
+  assert.match(read('lib/pwa-reliability.js'), /APP_VERSION = '3\.10\.1'/);
+  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.1/);
   assert.match(read('app/layout.jsx'), /advanced-ux-polish\.css/);
-  assert.match(read('app/page.jsx'), /v3\.10\.0/);
+  assert.match(read('app/page.jsx'), /v3\.10\.1/);
 });
 
 test('readiness cannot approve a missing preview, missing changes or unconfirmed review', () => {
@@ -79,11 +79,11 @@ test('Actionable empty states are read-only and do not create GitHub mutations',
   assert.doesNotMatch(ui,/requestOnce\(|commitPayload|git\/refs/);
 });
 
-test('Readiness is visible and remains behind user checkbox and server-backed Push', () => {
+test('Readiness is visible and remains behind explicit final action and server-backed Push', () => {
   const main=read('app/page.jsx');
   assert.match(main,/<ReviewReadiness state=\{pushReadiness\}/);
   assert.match(main,/disabled=\{!canSubmitPush\}/);
-  assert.match(main,/!confirmed \|\| \(mode === 'sync' && stats\?\.delete > 0 && !syncConfirmed\)/);
+  assert.match(main,/\(mode === 'sync' && stats\?\.delete > 0 && !syncConfirmed\)/);
   assert.match(main,/requestOnce\('background-push\/start', commitPayload\)/);
   assert.match(main,/\(requiresConsent && !sensitiveConsent\)/);
 });

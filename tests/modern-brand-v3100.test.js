@@ -15,7 +15,7 @@ test('successful analysis opens review; close preserves result and selections',(
 });
 test('workspace reset invalidates modal and old review',()=>{
  const reset=page.slice(page.indexOf('const reset ='),page.indexOf('async function restartWorkspace'));
- for(const call of ['setPreview(null)','setReviewOpen(false)','setExcludedPaths([])','setConfirmed(false)']) assert.ok(reset.includes(call));
+ for(const call of ['setPreview(null)','setReviewOpen(false)','setExcludedPaths([])','setSensitiveConsent(false)']) assert.ok(reset.includes(call));
 });
 test('review footer and responsive dialog use same review data',()=>{
  assert.match(css,/width:min\(1000px,calc\(100vw - 48px\)\)/);

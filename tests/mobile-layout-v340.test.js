@@ -9,12 +9,12 @@ const page=read('app/page.jsx');
 const hub=read('app/components/PolishedWorkspace.jsx');
 const css=read('app/styles/mobile-layout-v340.css');
 
-test('v3.10.0 ships its mobile layout layer last and PWA version matches',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
+test('v3.10.1 ships its mobile layout layer last and PWA version matches',()=>{
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
   const layout=read('app/layout.jsx');
   assert.match(layout,/import '\.\/styles\/mobile-layout-v340\.css'/);
   assert.ok(layout.indexOf('unified-components-v330.css')<layout.indexOf('mobile-layout-v340.css'));
-  assert.match(read('lib/pwa-reliability.js'),/APP_VERSION = '3\.10\.0'/);
+  assert.match(read('lib/pwa-reliability.js'),/APP_VERSION = '3\.10\.1'/);
   for(const name of ['icon-192.png','icon-512.png','apple-touch-icon.png'])assert.ok(existsSync(join(root,'public',name)),name);
 });
 test('Upload provides the only repository and branch pickers',()=>{
@@ -40,7 +40,7 @@ test('Upload preserves reviewed diff, critical security, Sync and explicit commi
   for (const token of ['requiresConsent && !sensitiveConsent','syncConfirmed','confirmed','canSubmitPush','pendingCommit','pendingPR','onClick={push}','<ReviewReadiness'])assert.ok(page.includes(token),token);
   assert.match(page,/onClick=\{goToReview\}/);
   assert.match(page,/data-mobile-view="activity"/);
-  assert.match(page,/onClick=\{startNextVersion\}/);
+  assert.match(page,/startNextVersion\(\)/);
 });
 test('Activity stays ahead of recovery log; all four tabs and modal scroll locks survive',()=>{
   assert.ok(page.indexOf('id="activity-live-flow"')<page.indexOf('<RecoveryCenter'));

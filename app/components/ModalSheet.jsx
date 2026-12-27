@@ -186,7 +186,7 @@ export default function ModalSheet({ open, onClose, title, children, variant = '
         viewport?.addEventListener('scroll', updateViewport);
         updateViewport();
         // Never auto-focus picker search inputs (avoids iOS keyboard popup).
-        dialog.querySelector('.zip-modal-close')?.focus({ preventScroll: true });
+        dialog.querySelector('.zip-modal-header strong')?.focus({ preventScroll: true });
       } catch {
         if (dialog.open) { programmaticClose = true; dialog.close(); }
         release();
@@ -239,7 +239,7 @@ export default function ModalSheet({ open, onClose, title, children, variant = '
         <span className="zip394-sheet-grip"/>
       </div>}
       <header className="zip-modal-header">
-        <strong id={titleId}>{rendered.title}</strong>
+        <strong id={titleId} tabIndex={-1}>{rendered.title}</strong>
         <UiIconButton className="zip-modal-close" onClick={requestClose} label={`Đóng ${rendered.title}`} aria-label={`Đóng ${rendered.title}`}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></UiIconButton>
       </header>
       <div className="zip-modal-scroll" data-modal-scroll-region>{rendered.children}</div>

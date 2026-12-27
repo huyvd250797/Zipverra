@@ -6,8 +6,8 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 const page = read('app/page.jsx'), ui = read('app/components/ProfessionalUI.jsx');
 const styles = read('app/styles/premium-workflow-v350.css');
 
-test('v3.10.0 loads Premium Workflow last, preserving preceding visual layers',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
+test('v3.10.1 loads Premium Workflow last, preserving preceding visual layers',()=>{
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
   const layout=read('app/layout.jsx');
   assert.match(layout,/premium-workflow-v350\.css/);
   assert.ok(layout.indexOf('mobile-layout-v340.css')<layout.indexOf('premium-workflow-v350.css'));
@@ -29,7 +29,7 @@ test('activity shows actual stage, never claims success for uncertain writes or 
   const busy=activityPresentation({phase:'UPLOADING',busy:true,progress:42.61});
   assert.equal(busy.percent,43);
   assert.equal(busy.tone,'processing');
-  assert.equal(activityPresentation({phase:'COMMITTING',busy:true,progress:999}).percent,100);
+  assert.equal(activityPresentation({phase:'COMMITTING',busy:true,progress:999}).percent,null);
   assert.equal(activityPresentation({phase:'FAILED',busy:false,progress:88}).percent,null);
   assert.equal(activityPresentation({phase:'UNCONFIRMED',busy:false,progress:100}).tone,'warning');
   assert.equal(activityPresentation({phase:'SUCCEEDED',busy:false,progress:100}).tone,'success');
@@ -47,7 +47,7 @@ test('Review opens file list and independent security entry for all sizes',()=>{
   assert.equal(reviewDisclosureDefaultOpen(-1),false);
   assert.match(page,/premium-review-files/);
   assert.match(page,/open=\{fileDetailsOpen\}/);
-  assert.match(page,/setFileDetailsOpen\(true\);\s*setReviewOpen\(true\)/);
+  assert.match(page,/setFileDetailsOpen\(false\);\s*setReviewOpen\(identity.severity!=='critical'\)/);
   const riskAt=page.indexOf('className={`zip396-review-risk-banner');
   const filesAt=page.indexOf('className="premium-review-files"');
   const securityAt=page.indexOf('className={`security-review');

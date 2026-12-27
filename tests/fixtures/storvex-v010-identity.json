@@ -1,0 +1,172 @@
+{
+  "source": "Storvex-V0.1.0-Application-Foundation-Full-Source(1).zip",
+  "files": [
+    {
+      "path": ".env.example",
+      "sha": "fb366274aeb28eb74adbab86bdbe92f986e7f34f",
+      "bytes": 295,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": ".gitignore",
+      "sha": "194681f698684257afd7cde3d0514590f8dcbd56",
+      "bytes": 53,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "README.md",
+      "sha": "d215ac5dcc3e134bf3affdf10111bf058864a90a",
+      "bytes": 8027,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "ROADMAP.md",
+      "sha": "f8da8c12045cf7abbab658ac6937b982445098ec",
+      "bytes": 1444,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "TEST-REPORT.md",
+      "sha": "779c113049b401b5f677843dd9a872a6c791fa40",
+      "bytes": 767,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "api/index.js",
+      "sha": "10c0c38b5a80d1fb932fa4a2c17f61b341cf20f8",
+      "bytes": 4158,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "google-apps-script/Code.gs",
+      "sha": "2c8d13f91a8cee6d8aacf419c64102c4614d19f2",
+      "bytes": 5252,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "package.json",
+      "sha": "51dd5a8a3de5b838ee412f253c68af92b975deca",
+      "bytes": 239,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "public/app.js",
+      "sha": "c33c9ca4742f6f295dfdb1cb88845211ac6a784c",
+      "bytes": 22974,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "public/domain.js",
+      "sha": "6e7a718b418dadbf6815ca4948cf6aee04d8c6bd",
+      "bytes": 2936,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "public/icon-192.png",
+      "sha": "3188fd29dc91bcc63697513b07232273c1426615",
+      "bytes": 6304,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "public/icon-512.png",
+      "sha": "a211e4b71ed8bc2823860ab58fe929fde13a075d",
+      "bytes": 19003,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "public/icon.svg",
+      "sha": "377924969c043fb7f49316b4728d7c06e48b7c3c",
+      "bytes": 332,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "public/index.html",
+      "sha": "9e4e8450418cb791d7bdcfceed65f68438f2f80b",
+      "bytes": 738,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "public/manifest.webmanifest",
+      "sha": "7e6d4b52be7695f76df24e92494176a3a8a7ef66",
+      "bytes": 318,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "public/styles.css",
+      "sha": "408bd6e83f41be4e88a3762efc06dbc1e3624bcd",
+      "bytes": 12607,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "public/sw.js",
+      "sha": "8f202c11bcb311881f2131b3e2ef0f8ba05ea3d3",
+      "bytes": 786,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "scripts/check.mjs",
+      "sha": "6fdc8b40dc395b3476fa428ae0e773a5e29a895f",
+      "bytes": 764,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "scripts/dev.mjs",
+      "sha": "f5895cd91d50f17cc0f905cd043eac7bf24fa449",
+      "bytes": 1331,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/api.test.mjs",
+      "sha": "f702cc3b2d284bf9a640c117c4dbf1ac2f145bd1",
+      "bytes": 2465,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/domain.test.mjs",
+      "sha": "626b4534f7e0b44edd15a5ee7758021107fcebd7",
+      "bytes": 2021,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/gas.test.mjs",
+      "sha": "acff6103fe166fe88da4f6f50d49d189e89414bd",
+      "bytes": 2701,
+      "type": "blob",
+      "mode": "100644"
+    },
+    {
+      "path": "vercel.json",
+      "sha": "28c5cfce3f82c9e38a6b7fcfcec779ee278a902a",
+      "bytes": 530,
+      "type": "blob",
+      "mode": "100644"
+    }
+  ],
+  "metadata": {
+    "README.md": "# Storvex V0.1.0 — Application Foundation",
+    "package.json": "{\"name\": \"storvex\"}",
+    "public/index.html": "<title>Storvex — Quản lý kho</title>",
+    "public/manifest.webmanifest": "{\"name\": \"Storvex — Smart Inventory Management\", \"short_name\": \"Storvex\"}"
+  }
+}

@@ -7,7 +7,7 @@ import { encodeBase64 } from '../lib/base64.js';
 import { openArchiveOffThread } from '../lib/archive-worker-client.js';
 import { manifestFingerprint, validatedCheckpoint, makeCheckpoint, uploadBlobsInBatches, refreshExpiringAttestations, UPLOAD_CHECKPOINT_KEY } from '../lib/upload-batches.js';
 import { calculateChanges, countChanges } from '../lib/operations.js';
-import { compareProjectIdentity, packageNameFromArchive, packageNameFromText } from '../lib/project-identity.js';
+import { assessProjectIdentity, archiveIdentity } from '../lib/project-identity.js';
 import { zipCommitMessage } from '../lib/paths.js';
 import { makeReleaseBranch } from '../lib/branch-names.js';
 import { scanSelectedChanges, reportSelectedSecurity, needsSensitiveConsent } from '../lib/source-security.js';
@@ -27,7 +27,6 @@ import { INITIAL_NOTICES, enqueueNotice, dismissNotice as dismissQueuedNotice } 
 import { shouldWarnWorkspaceExit } from '../lib/workspace-ux.js';
 import { WorkflowStrip, CurrentRepository, StatusIndicator, UXViewIntro, StatusEmpty } from './components/ProfessionalUI.jsx';
 import { ReviewSummary, LiveActivityFocus } from './components/PremiumWorkflow.jsx';
-import { ReviewRiskCenter } from './components/ReviewRiskCenter.jsx';
 import { summarizeReviewRisks } from '../lib/review-risk-center.js';
 import { activityPresentation } from '../lib/premium-workflow.js';
 import { ReviewReadiness, ActivityEmpty, PushOutcome } from './components/PolishedWorkspace.jsx';
@@ -212,7 +211,7 @@ export default function Home() {
   const [zipDragging, setZipDragging] = useState(false);
   const [changeFilter, setChangeFilter] = useState('all');
   const [syncConfirmed, setSyncConfirmed] = useState(false);
-  const [projectMismatchConfirmed, setProjectMismatchConfirmed] = useState(false);
+
   const [auth, setAuth] = useState({ loading: true, authenticated: false, user: null });
   const [repos, setRepos] = useState([]);
   const [installations, setInstallations] = useState([]);
@@ -228,14 +227,19 @@ export default function Home() {
   const fileSelectionSeqRef = useRef(0);
   const [preview, setPreview] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [successOpen,setSuccessOpen]=useState(false);
+  const shownSuccessRef=useRef('');
+  const pushLockRef=useRef(false);
+  const [recoveryRevision,setRecoveryRevision]=useState(0);
+  const [failedAt,setFailedAt]=useState('validate');
   const [fileDetailsOpen, setFileDetailsOpen] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
+
   const [decisionSheetOpen, setDecisionSheetOpen] = useState(false);
-  const [riskSheetOpen, setRiskSheetOpen] = useState(false);
+
   // One-time, in-memory consent for the currently selected ZIP changes. Never
   // persisted to localStorage, and cleared whenever source/selection changes.
   const [sensitiveConsent, setSensitiveConsent] = useState(false);
-  const [securityDialogOpen, setSecurityDialogOpen] = useState(false);
+
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [progress, setProgress] = useState(0);
@@ -287,7 +291,7 @@ export default function Home() {
     return scheduleTabViewport(window, document, activeTab, activityRef.current);
   }, [activeTab]);
   useEffect(() => {
-    if (activeTab !== 'home' || !preview) { setDecisionSheetOpen(false); setRiskSheetOpen(false); }
+    if (activeTab !== 'home' || !preview) { setDecisionSheetOpen(false);  }
   }, [activeTab, preview]);
   useEffect(() => { if (activeTab !== 'history') setPrToolsOpen(false); }, [activeTab]);
   // A keyboard/screen-reader-initiated tab change needs a predictable reading
@@ -306,7 +310,7 @@ export default function Home() {
       pendingSameTabScroll.current = scheduleTabViewport(window, document, tab, activityRef.current);
     }
     setRepoSheetOpen(false); setBranchSheetOpen(false);
-    if (tab !== activeTab) { diffRequestRef.current += 1; setDiffViewer(null); if (tab !== 'home') { setReviewOpen(false); setDecisionSheetOpen(false); setRiskSheetOpen(false); setSecurityDialogOpen(false); } }
+    if (tab !== activeTab) { setSuccessOpen(false);diffRequestRef.current += 1; setDiffViewer(null); if (tab !== 'home') { setReviewOpen(false); setDecisionSheetOpen(false);   } }
     window.clearTimeout(viewTimerRef.current);
     if (tab !== activeTab && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && !window.matchMedia?.('(min-width: 761px)').matches) {
       setViewExiting(true);
@@ -398,14 +402,20 @@ export default function Home() {
           verifiedTargetRepoRef.current = state.repo;
           finishVerified({ ...state.result.outcome, displayRepo:state.repo, displayBranch:state.branch || backgroundJob.branch });
           if (state.result.prState==='verified' && state.result.pr) {
-            setResult({...state.result.outcome,displayRepo:state.repo,displayBranch:state.branch || backgroundJob.branch,pr:state.result.pr,sourceBranch:backgroundJob.sourceBranch});
+            setResult({...state.result.outcome,summary:backgroundJob.summary,displayRepo:state.repo,displayBranch:state.branch || backgroundJob.branch,pr:state.result.pr,sourceBranch:backgroundJob.sourceBranch});
             setStatus(`Push và Pull Request #${state.result.pr.number} đã xác minh trên GitHub.`);
             logLocalAction({kind:'pr',state:'success',repo:state.repo,sha:state.result.outcome.sha,message:`Opened Pull Request #${state.result.pr.number}`});
           } else if (state.result.prState==='unconfirmed' && state.result.prRequest) {
+            setResult(current=>({...current,branchOnly:true}));
             setPendingPR(state.result.prRequest);savePendingPR(state.result.prRequest);
             setStatus('Commit đã xác minh; cần kiểm tra Pull Request trước khi tạo lại.');
           }
           return;
+        }
+        if(state.result?.state==='not_applied' && state.result?.code==='PROJECT_IDENTITY_MISMATCH'){
+          setPendingCommit(null);clearPending();clearUploadCheckpoint();setFailedAt('commit');setPhase(PUSH_STAGES.FAILED);setProgress(0);
+          setPreview(current=>current?{...current,identity:{...current.identity,severity:'critical'}}:null);
+          setStatus('Đã chặn Push trước khi ghi commit.');setError('Server phát hiện sai dự án. Chưa ghi commit lên GitHub. Chọn đúng repository hoặc ZIP.');return;
         }
         setPhase(PUSH_STAGES.UNCONFIRMED);
         setProgress(0);
@@ -661,7 +671,7 @@ export default function Home() {
   const requiresConsent = needsSensitiveConsent(sensitiveFindings);
   const shownChanges = useMemo(() => preview ? filterReview(preview.changes, changeFilter, reviewSearch) : [], [preview, changeFilter, reviewSearch]);
   const selectedBytes = useMemo(() => selectedChanges.filter(c => c.kind !== 'delete').reduce((sum, c) => sum + (c.bytes || 0), 0), [selectedChanges]);
-  const baseTimeline = getPushTimeline(phase, { preview: Boolean(preview), result: Boolean(result), pending: Boolean(pendingCommit && !backgroundJob && !busy) });
+  const baseTimeline = getPushTimeline(phase, { preview: Boolean(preview), result: Boolean(result), pending: Boolean(pendingCommit && !backgroundJob && !busy), failedAt });
   const hasPrFlow = releaseStrategy === 'pr' || Boolean(pendingPR) || Boolean(result?.pr) || Boolean(pendingCommit?.prRequest);
   const timeline = hasPrFlow ? [...baseTimeline, { id:'pr', state:result?.pr ? 'complete' : pendingPR ? (busy ? 'active':'uncertain') : 'waiting' }] : baseTimeline;
   const displayedRepos = useMemo(() => sortedRepositories(repos, favorites, recents), [repos, favorites, recents]);
@@ -675,16 +685,16 @@ export default function Home() {
     critical: securityReport?.critical || 0, sensitiveFindings: sensitiveFindings.length,
     sensitiveConsent, authenticated: auth.authenticated,
     online: online && pwa.reachable, busy, pending: Boolean(pendingCommit || pendingPR),
-    confirmed, syncDeleteCount: mode === 'sync' ? (stats?.delete || 0) : 0,
+    confirmed: true, syncDeleteCount: mode === 'sync' ? (stats?.delete || 0) : 0,
     syncConfirmed,
   }), [preview, selectedChanges.length, securityReport?.critical, sensitiveFindings.length, sensitiveConsent, auth.authenticated,
-    online, pwa.reachable, busy, pendingCommit, pendingPR, confirmed, mode, stats?.delete, syncConfirmed]);
+    online, pwa.reachable, busy, pendingCommit, pendingPR, mode, stats?.delete, syncConfirmed]);
   const riskSummary = useMemo(() => summarizeReviewRisks({
     report: securityReport, insights: preview?.insights, identity: preview?.identity,
     mode, deleteCount: stats?.delete || 0, requiresConsent, sensitiveConsent,
-    mismatchConsent: projectMismatchConfirmed, syncConfirmed,
+    mismatchConsent: false, syncConfirmed,
   }), [securityReport, preview?.insights, preview?.identity, mode, stats?.delete, requiresConsent,
-    sensitiveConsent, projectMismatchConfirmed, syncConfirmed]);
+    sensitiveConsent, syncConfirmed]);
   const diagnosticsRef = useRef(null);
   // One shared geometry calculation: avoid guessed fixed dock heights on
   // iPhone safe areas/large text and reserve the actual desktop workspace.
@@ -710,16 +720,19 @@ export default function Home() {
     details.open = true;
     window.requestAnimationFrame(() => scrollReviewTo(details));
   };
-    const focusRiskCenter = () => {
-    setDecisionSheetOpen(false);
-    setRiskSheetOpen(true);
-  };
   const openDecisionSheet = () => {
     if (!preview || busy || backgroundJob || pendingCommit || pendingPR) return;
-    if (riskSummary.pendingCount > 0) { focusRiskCenter(); return; }
+    setReviewOpen(false);
     setDecisionSheetOpen(true);
   };
-  const canSubmitPush = pushReadiness.ready && riskSummary.pendingCount === 0 && (preview?.identity?.severity !== 'critical' || projectMismatchConfirmed) && !backgroundJob;
+  const focusRiskCenter = openDecisionSheet;
+  const canSubmitPush = pushReadiness.ready && riskSummary.pendingCount === 0 && preview?.identity?.severity !== 'critical' && !backgroundJob;
+  const completedResult=phase===PUSH_STAGES.SUCCEEDED && !pendingCommit && !pendingPR && !backgroundJob && !busy && Boolean(result && !result.branchOnly && (result.verified===true || result.pr) && /^[a-f0-9]{40}$/i.test(result.sha||''));
+  useEffect(()=>{
+    if(!completedResult || activeTab!=='activity')return;
+    const key=`${result.displayRepo||''}:${result.displayBranch||''}:${result.sha}:${result.pr?.number||''}`;
+    if(shownSuccessRef.current!==key){shownSuccessRef.current=key;setSuccessOpen(true);}
+  },[completedResult,activeTab,result]);
   const copyCommitSha = useCallback(async (sha) => {
     if (!/^[a-f0-9]{40}$/i.test(sha || '')) return;
     try { await navigator.clipboard.writeText(sha); notify('sha-copied'); }
@@ -728,15 +741,15 @@ export default function Home() {
   const reset = () => {
     archiveSessionRef.current?.close();
     archiveSessionRef.current = null;
-    setDecisionSheetOpen(false); setRiskSheetOpen(false);
+    setDecisionSheetOpen(false); 
     setPreview(null); setReviewOpen(false);
     setFileDetailsOpen(false);
-    setConfirmed(false);
-    setSyncConfirmed(false); setSensitiveConsent(false); setSecurityDialogOpen(false); setProjectMismatchConfirmed(false);
+    
+    setSyncConfirmed(false); setSensitiveConsent(false);  
     setChangeFilter('all');
     setExcludedPaths([]); setReviewSearch(''); setDiffViewer(null); diffRequestRef.current += 1;
     setTransfer(null);
-    setResult(null);
+    setResult(null);setSuccessOpen(false);
     setError(''); setErrorHint('');
     setStatus('');
     setProgress(0);
@@ -782,17 +795,19 @@ export default function Home() {
     if (!value || busy || pendingCommit || pendingPR || backgroundJob) return;
     // Re-selecting the same repo must not erase an uncommitted ZIP Review.
     if (value.toLowerCase() === `${owner}/${repo}`.toLowerCase()) { goToTab('home'); return; }
-    if (file && phase !== PUSH_STAGES.SUCCEEDED && !await askConfirmation({ title: 'Đổi repository?', message: 'ZIP và Review chưa Push sẽ bị bỏ. Thao tác đã ghi lên GitHub không bị ảnh hưởng.', confirmLabel: 'Đổi repository', danger: true })) return;
+    const retainZip=Boolean(file && preview?.identity?.severity==='critical');
+    if (file && !retainZip && phase !== PUSH_STAGES.SUCCEEDED && !await askConfirmation({ title: 'Đổi repository?', message: 'ZIP và Review chưa Push sẽ bị bỏ. Thao tác đã ghi lên GitHub không bị ảnh hưởng.', confirmLabel: 'Đổi repository', danger: true })) return;
     if (busy || pendingCommit || pendingPR || backgroundJob) return;
     if (!canLeaveWorkspace('', true)) return;
     workspaceDirtyRef.current = false;setWorkspaceOpen(false);
     const index = value.indexOf('/');
     setOwner(value.slice(0, index));
     setRepo(value.slice(index + 1));
-    setBranch('main');
-    setFile(null); setArchiveMode('standard'); setMode('merge'); setReleaseStrategy('direct');
-    if (fileInput.current) fileInput.current.value = '';
+    setBranch(repos.find(r=>r.full_name.toLowerCase()===value.toLowerCase())?.default_branch || 'main');
+    if(!retainZip){setFile(null);setArchiveMode('standard');if(fileInput.current)fileInput.current.value='';}
+    setMode('merge');setReleaseStrategy('direct');
     reset();
+    if(retainZip)setRecoveryRevision(v=>v+1);
     notify('repo-selected');
     goToTab('home');
   }
@@ -852,13 +867,13 @@ export default function Home() {
     // File selection is the only automatic trigger. Changing repo/settings still
     // invalidates the preview; after changing those controls the user can re-analyze.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file]);
+  }, [file,recoveryRevision]);
   async function analyze() {
     if (analyzingRef.current || busy || backgroundJob) return;
     analyzingRef.current = true;
     archiveProgressAtRef.current = 0;
     setArchiveValidation({processed:0,total:0,invalid:0});
-    setBusy(true); setError(''); setErrorHint(''); setResult(null); setProgress(0); setPhase(PUSH_STAGES.ANALYZING);
+    setBusy(true); setFailedAt('validate');setError(''); setErrorHint(''); setResult(null); setProgress(0); setPhase(PUSH_STAGES.ANALYZING);
     try {
       if (!online) throw new Error('Thiết bị đang offline. Hãy kết nối Internet rồi phân tích lại.');
       if (pendingCommit) throw new Error('Có một lần push chưa xác minh. Mở Activity → Xác minh push trước khi tiếp tục.');
@@ -872,7 +887,7 @@ export default function Home() {
       archiveSessionRef.current = null;
       const session = await openArchiveOffThread(file, (percent, detail) => {
         const now = Date.now();
-        if (detail?.invalid || shouldPublishProgress(archiveProgressAtRef.current, now, percent >= 100)) { archiveProgressAtRef.current = now; setProgress(Math.round(percent * 0.6)); if (detail) setArchiveValidation(detail); }
+        if (detail?.invalid || shouldPublishProgress(archiveProgressAtRef.current, now, percent >= 100)) { archiveProgressAtRef.current = now; setProgress(Math.round(percent)); if (detail) setArchiveValidation(detail); }
       },
         typeof Worker !== 'undefined' ? () => new Worker(new URL('./workers/archive.worker.js', import.meta.url), { type: 'module' }) : null,
         archiveMode);
@@ -888,6 +903,13 @@ export default function Home() {
       const remote = await api('snapshot', input);
       const changes = calculateChanges(archive.files, remote.files, mode);
       const sourceByPath = new Map(archive.files.map(item => [item.path,item]));
+      const insights = analyzeSource({ ...archive, changes });
+      let remoteIdentity={signals:[],incomplete:true};
+      try { remoteIdentity=await api('project-identity',{...input,expectedHead:remote.head}); }
+      catch(e){if(e.httpStatus===409)throw e;}
+      const identity=assessProjectIdentity({archiveFiles:archive.files,remoteFiles:remote.files,
+        localSignals:archiveIdentity(archive.files),remoteSignals:remoteIdentity.signals||[],repo:input.repo,filename:file.name,wrapper:archive.wrapper||'',incomplete:remoteIdentity.incomplete});
+      if(identity.severity!=='critical'){
       const largeChange = changes.find(item => item.kind !== 'delete' && (sourceByPath.get(item.path)?.bytes||0) > LIMITS.directFileBytes);
       if (largeChange) {
         setProgress(80);
@@ -897,47 +919,32 @@ export default function Home() {
         // before we let the user approve an upload that cannot complete.
         await requestOnce('large-blob/ticket',{...input,path:candidate.path,sha:candidate.sha,bytes:candidate.bytes});
       }
-      const insights = analyzeSource({ ...archive, changes });
-      // This read-only check is advisory: paths and manifests cannot prove project identity.
-      // Never block the upload if optional manifest retrieval fails.
-      let remotePackageName = '';
-      const initialIdentity = compareProjectIdentity({archiveFiles:archive.files,remoteFiles:remote.files});
-      if (initialIdentity.severity !== 'matched' && remote.files.some(f => f.type === 'blob' && f.path === 'package.json')) {
-        const controller = new AbortController();
-        const timer = window.setTimeout(() => controller.abort(), 5500);
-        try {
-          const response = await fetch('/api/github/text', {method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({...input,expectedHead:remote.head,path:'package.json'}),signal:controller.signal});
-          if (response.ok) {const data=await response.json(); if (data.available) remotePackageName=packageNameFromText(data.content);}
-        } catch { /* heuristic remains available using file tree only */ }
-        finally { window.clearTimeout(timer); }
       }
-      const identity=compareProjectIdentity({archiveFiles:archive.files,remoteFiles:remote.files,
-        localName:packageNameFromArchive(archive.files),remoteName:remotePackageName});
       // Web Worker already scans file contents. Fallback runs the same bounded scanner.
       if (!archive.security) archive.security=scanSelectedChanges(archive.files,archive.files.map(f=>({path:f.path,kind:'add'})));
       const releaseBranch = releaseStrategy === 'pr'
         ? makeReleaseBranch(file.name, crypto.randomUUID().replaceAll('-', '').slice(0, 8)) : null;
       setPreview({ archive, remote, changes, insights, identity, input: { owner: input.owner, repo: input.repo, branch: input.branch }, mode, filename: file.name, releaseStrategy, releaseBranch });
-      setFileDetailsOpen(true);
-      setReviewOpen(true);
+      setFileDetailsOpen(false);
+      setReviewOpen(identity.severity!=='critical');
+      setDecisionSheetOpen(identity.severity==='critical');
       setChangeFilter('all'); setReviewSearch(''); setExcludedPaths([]); setDiffViewer(null); diffRequestRef.current += 1;
-      setConfirmed(false); setSyncConfirmed(false); setSensitiveConsent(false); setProjectMismatchConfirmed(false);
-      setSecurityDialogOpen(false); // Review opens first; consent stays explicit in the risk center.
+       setSyncConfirmed(false); setSensitiveConsent(false); 
+       // Review opens first; consent stays explicit in the risk center.
       // The results dialog exposes every warning before final confirmation.
-      setRiskSheetOpen(false);
-      setStatus(changes.length ? `Đã phân tích: ${changes.length} thay đổi cần xử lý.` : 'ZIP và repository đã đồng bộ, không có gì cần push.');
+      
+      setStatus(identity.severity==='critical' ? 'Source không khớp repository. Đã chặn Push.' : changes.length ? `Đã phân tích: ${changes.length} thay đổi cần xử lý.` : 'ZIP và repository đã đồng bộ, không có gì cần push.');
       setProgress(100);
       setPhase(PUSH_STAGES.IDLE);
       notify(changes.length ? 'review-ready' : 'no-changes');
-    } catch (e) { archiveSessionRef.current?.close(); archiveSessionRef.current=null; setError(e.message); setErrorHint(e.hint || ''); setPreview(null); setReviewOpen(false); setSecurityDialogOpen(false); setRiskSheetOpen(false); setStatus(''); setPhase(PUSH_STAGES.FAILED); notify('action-failed'); }
+    } catch (e) { archiveSessionRef.current?.close(); archiveSessionRef.current=null; setError(e.message); setErrorHint(e.hint || ''); setPreview(null); setReviewOpen(false);setDecisionSheetOpen(false);setStatus(''); setPhase(PUSH_STAGES.FAILED); notify('action-failed'); }
     finally { analyzingRef.current = false; setBusy(false); }
   }
   function finishVerified(outcome) {
     const verifiedRepo = outcome.displayRepo || verifiedTargetRepoRef.current || (pendingCommit ? `${pendingCommit.owner}/${pendingCommit.repo}` : `${owner}/${repo}`);
     verifiedTargetRepoRef.current = null;
-    setDecisionSheetOpen(false); setRiskSheetOpen(false);
-    setResult({ ...outcome, displayRepo: verifiedRepo, displayBranch: outcome.displayBranch || pendingCommit?.branch || (preview ? preview.input.branch : undefined) });
+    setDecisionSheetOpen(false); 
+    setResult({ ...outcome, summary:backgroundJob?.summary || (preview ? countChanges(selectedChanges) : undefined), displayRepo: verifiedRepo, displayBranch: outcome.displayBranch || pendingCommit?.branch || (preview ? preview.input.branch : undefined) });
     setStatus(outcome.recovered ? 'Push đã thành công, được xác minh lại trên GitHub.' : 'Đã push và xác minh commit trên GitHub.');
     setProgress(100);
     setPhase(PUSH_STAGES.SUCCEEDED);
@@ -949,22 +956,22 @@ export default function Home() {
     clearPending();
     clearUploadCheckpoint();
     setPreview(null); setReviewOpen(false);
-    setConfirmed(false);
-    setSyncConfirmed(false); setSensitiveConsent(false); setSecurityDialogOpen(false); setProjectMismatchConfirmed(false);
+    
+    setSyncConfirmed(false); setSensitiveConsent(false);  
     setChangeFilter('all'); setExcludedPaths([]); setDiffViewer(null);
     setError(''); setErrorHint('');
   }
 
   async function completeVerified(outcome, data) {
-    setDecisionSheetOpen(false); setRiskSheetOpen(false);
+    setDecisionSheetOpen(false); 
     if (!data?.prRequest) {
       finishVerified(outcome);
       return;
     }
     const prData = { ...data.prRequest, expectedSourceHead: outcome.sha };
     clearPending(); setPendingCommit(null); clearUploadCheckpoint();
-    setPreview(null); setReviewOpen(false); setConfirmed(false); setSyncConfirmed(false); setSensitiveConsent(false); setSecurityDialogOpen(false);
-    setResult({ ...outcome, displayRepo:`${prData.owner}/${prData.repo}`, displayBranch:prData.sourceBranch, branchOnly: true, sourceBranch: prData.sourceBranch });
+    setPreview(null); setReviewOpen(false);  setSyncConfirmed(false); setSensitiveConsent(false); 
+    setResult({ ...outcome, summary:preview ? countChanges(selectedChanges) : undefined, displayRepo:`${prData.owner}/${prData.repo}`, displayBranch:prData.sourceBranch, branchOnly: true, sourceBranch: prData.sourceBranch });
     recordVerifiedPushRepo(`${prData.owner}/${prData.repo}`, outcome.sha);
     logLocalAction({kind:'push',state:'success',repo:`${prData.owner}/${prData.repo}`,sha:outcome.sha,message:'Release branch verified'});
     setProgress(100); setPhase(PUSH_STAGES.SUCCEEDED); setActiveTab('activity');
@@ -972,7 +979,7 @@ export default function Home() {
     setStatus('Branch đã push và xác minh trên GitHub. Đang mở Pull Request...');
     try {
       const pr = await requestOnce('pull-request/create', prData);
-      setResult({ ...outcome, displayRepo:`${prData.owner}/${prData.repo}`, displayBranch:prData.sourceBranch, pr, sourceBranch: prData.sourceBranch });
+      setResult({ ...outcome, summary:preview ? countChanges(selectedChanges) : undefined, displayRepo:`${prData.owner}/${prData.repo}`, displayBranch:prData.sourceBranch, pr, sourceBranch: prData.sourceBranch });
       logLocalAction({kind:'pr',state:'success',repo:`${prData.owner}/${prData.repo}`,sha:outcome.sha,message:`Opened Pull Request #${pr.number}`});
       setPendingPR(null); clearPendingPR();
       setStatus(`Pull Request #${pr.number} đã được tạo/xác minh. Chờ review và merge trên GitHub.`);
@@ -992,7 +999,7 @@ export default function Home() {
     try {
       const pr = await requestOnce('pull-request/create', pendingPR);
       setResult(current => ({ ...(current || {}), sha: pendingPR.expectedSourceHead,
-        sourceBranch: pendingPR.sourceBranch, pr, branchOnly:false }));
+        displayRepo:`${pendingPR.owner}/${pendingPR.repo}`,displayBranch:pendingPR.sourceBranch,sourceBranch: pendingPR.sourceBranch, pr, branchOnly:false }));
       logLocalAction({kind:'pr',state:'success',repo:`${pendingPR.owner}/${pendingPR.repo}`,sha:pendingPR.expectedSourceHead,message:`Verified Pull Request #${pr.number}`});
       setPendingPR(null); clearPendingPR(); setPhase(PUSH_STAGES.SUCCEEDED);
       setStatus(`Pull Request #${pr.number} đã được tạo/xác minh.`);
@@ -1030,7 +1037,7 @@ export default function Home() {
 
   function startNextVersion() {
     if (busy || pendingCommit || pendingPR || phase !== PUSH_STAGES.SUCCEEDED) return;
-    setDecisionSheetOpen(false); setRiskSheetOpen(false);
+    setDecisionSheetOpen(false); 
     setFile(null);setArchiveMode('standard');
     if (fileInput.current) fileInput.current.value = '';
     reset();
@@ -1040,17 +1047,18 @@ export default function Home() {
   function goToReview() {
     if (!preview || busy || backgroundJob || pendingCommit || pendingPR) return;
     if (activeTab !== 'home') goToTab('home');
+    if(preview.identity?.severity==='critical'){setDecisionSheetOpen(true);return;}
     setReviewOpen(true);
   }
 
   function updateSelection(path) {
     setExcludedPaths(current => toggleExcluded(preview?.changes || [], current, path));
-    setConfirmed(false); setSyncConfirmed(false); setSensitiveConsent(false); setSecurityDialogOpen(false); setProjectMismatchConfirmed(false);
+     setSyncConfirmed(false); setSensitiveConsent(false);  
   }
   function bulkSelection(keep) {
     if (!preview) return;
     setExcludedPaths(keep ? [] : preview.changes.map(change => change.path));
-    setConfirmed(false); setSyncConfirmed(false); setSensitiveConsent(false); setSecurityDialogOpen(false); setProjectMismatchConfirmed(false);
+     setSyncConfirmed(false); setSensitiveConsent(false);  
   }
   async function inspectChange(change) {
     if (!preview || busy) return;
@@ -1081,12 +1089,14 @@ export default function Home() {
   }
 
   async function push() {
-    if (!preview || !selectedChanges.length || (requiresConsent && !sensitiveConsent) || !confirmed || (mode === 'sync' && stats?.delete > 0 && !syncConfirmed) || busy || pendingCommit || pendingPR || backgroundJob || !canSubmitPush) return;
-    setReviewOpen(false); setDecisionSheetOpen(false); setRiskSheetOpen(false);
+    if (pushLockRef.current || !preview || !selectedChanges.length || (requiresConsent && !sensitiveConsent) || (mode === 'sync' && stats?.delete > 0 && !syncConfirmed) || busy || pendingCommit || pendingPR || backgroundJob || !canSubmitPush) return;
+    pushLockRef.current=true;
+    setReviewOpen(false); setDecisionSheetOpen(false); 
     setBusy(true); setResult(null); setError(''); setErrorHint(''); setProgress(0); setTransfer(null);
-    setPhase(PUSH_STAGES.UPLOADING);
-    setStatus('Đang chuyển các file lên GitHub. Giữ app mở đến khi server nhận tác vụ.');
+    setPhase(PUSH_STAGES.PREFLIGHT);
+    setStatus('Đang kiểm tra quyền GitHub trước khi Push.');
     let commitPayload = null;
+    let currentStep='validate';
     try {
       goToTab('activity');
       if (!online) throw new Error('Thiết bị đang offline. Hãy kết nối Internet rồi thử lại.');
@@ -1119,6 +1129,8 @@ export default function Home() {
       const existing = validatedCheckpoint(loadUploadCheckpoint(), fingerprint, selectedChanges, Date.now(), true);
       const checkpoint = Object.assign(Object.create(null), existing);
       if (!archiveSessionRef.current) throw new Error('Phiên ZIP đã đóng. Hãy phân tích ZIP lại trước khi Push.');
+      currentStep='upload';setProgress(0);setPhase(PUSH_STAGES.UPLOADING);
+      setStatus('Đang tải file lên GitHub. Giữ app mở đến khi server nhận tác vụ.');
       const transferStarted = Date.now();
       uploadProgressAtRef.current = 0;
       const largeUploadProgress = new Map();
@@ -1142,7 +1154,7 @@ export default function Home() {
               uploadProgressAtRef.current=now;
               const inFlight = Array.from(largeUploadProgress.entries()).reduce((n,[path,pct])=>
                 n+(preview.archive.files.find(f=>f.path===path)?.bytes||0)*pct/100,0);
-              setProgress(Math.min(79,Math.floor((completedUploadBytes+inFlight)/Math.max(1,selectedTotalBytes)*80)));
+              setProgress(Math.min(99,Math.floor((completedUploadBytes+inFlight)/Math.max(1,selectedTotalBytes)*100)));
               setStatus(`Đang tải ${source.path}: ${Math.floor(percentage)}%`);
             }
           }});
@@ -1167,7 +1179,7 @@ export default function Home() {
           if (!shouldPublishProgress(uploadProgressAtRef.current, now, completed >= total)) return;
           uploadProgressAtRef.current = now;
           completedUploadBytes=completedBytes;
-          setProgress(Math.round((completedBytes / Math.max(1, totalBytes)) * 80));
+          setProgress(Math.min(100,Math.round((completedBytes / Math.max(1, totalBytes)) * 100)));
           setTransfer({ ...transferEstimate(uploadedBytes, Math.max(0, totalBytes - (completedBytes - uploadedBytes)), now - transferStarted), completed, total, batch, totalBatches, reused: reusedCount, completedBytes, totalBytes });
           setStatus(`Git blobs: ${completed}/${total} · Batch ${batch}/${totalBatches}${reusedCount ? ` · Phục hồi ${reusedCount} file` : ''}`);
         },
@@ -1188,6 +1200,7 @@ export default function Home() {
       const entries = selectedChanges.map((c) => ({ path: c.path, mode: c.mode, sha: c.kind === 'delete' ? null : blobShas.get(c.path), ...(c.kind !== 'delete' ? {proof: attestations.get(c.path)} : {}) }));
       commitPayload = { ...commitInput, expectedHead: expectedCommitHead, message: commitMessage, entries,
         allowSensitiveCommit: requiresConsent && sensitiveConsent, ...(prRequest ? { prRequest } : {}) };
+      currentStep='commit';
       rememberPending(commitPayload);
       setPendingCommit(commitPayload);
       setPhase(PUSH_STAGES.COMMITTING);
@@ -1198,7 +1211,7 @@ export default function Home() {
       const accepted = await requestOnce('background-push/start', commitPayload);
       if (!accepted.runId || !accepted.receipt) throw new Error('Server chưa xác nhận mã job Push.');
       const job={runId:accepted.runId,receipt:accepted.receipt,repo:`${commitInput.owner}/${commitInput.repo}`,
-        branch:commitInput.branch,sourceBranch:prRequest?.sourceBranch||'',startedAt:Date.now(),
+        branch:commitInput.branch,sourceBranch:prRequest?.sourceBranch||'',startedAt:Date.now(),summary:stats,
         journal:{owner:commitPayload.owner,repo:commitPayload.repo,branch:commitPayload.branch,
           expectedHead:commitPayload.expectedHead,message:commitPayload.message,
           entries:commitPayload.entries.map(({path,sha,mode})=>({path,sha,mode}))}};
@@ -1207,6 +1220,7 @@ export default function Home() {
       setProgress(90);
       setStatus(`Server đã nhận job Push: ${job.repo} · ${job.branch}. Có thể chuyển ứng dụng hoặc khóa màn hình; mở lại Activity để xem kết quả.`);
     } catch (e) {
+      setFailedAt(currentStep);
       setError(e.message);
       setErrorHint(e.hint || '');
       notify('action-failed');
@@ -1223,7 +1237,7 @@ export default function Home() {
         setStatus(`Push dừng trước khi tạo commit${e.stage ? ` (bước ${e.stage})` : ''}. Có thể thử lại sau khi kiểm tra lỗi.`);
         logLocalAction({kind:'push',state:'failed',repo:`${owner}/${repo}`,message:'Dừng trước khi tạo commit'});
       }
-    } finally { setBusy(false); }
+    } finally { pushLockRef.current=false;setBusy(false); }
   }
 
   return <>
@@ -1251,7 +1265,7 @@ export default function Home() {
         <span className="desktop-rail-label">GITHUB ACCOUNT</span>
         <strong>{auth.user?.login ? `@${auth.user.login}` : 'Chưa đăng nhập'}</strong>
         <span className="desktop-rail-branch"><Icon name="branch" size={14}/>{chosenRepo ? `${repo} · ${branch}` : 'Chọn repository để bắt đầu'}</span>
-        <span className={`desktop-rail-status${online && pwa.reachable ? ' is-online' : ''}`}>{online && pwa.reachable ? '● Connected' : '● Offline'} · v3.10.0</span>
+        <span className={`desktop-rail-status${online && pwa.reachable ? ' is-online' : ''}`}>{online && pwa.reachable ? '● Connected' : '● Offline'} · v3.10.1</span>
       </div>
     </aside>
     <header className="topbar" role="banner">
@@ -1260,7 +1274,7 @@ export default function Home() {
       <div className="header-actions"><span className="desktop-header-help">
         
         <ContextualHelp tab={activeTab}/>
-      </span>{auth.authenticated && online && pwa.reachable ? <span className="header-connected-mark" role="status" aria-label="GitHub đã kết nối" title={auth.user?.login ? `GitHub: @${auth.user.login} đã kết nối` : 'GitHub đã kết nối'}><Icon name="check" size={17}/></span> : <StatusIndicator online={online && pwa.reachable} authenticated={auth.authenticated} loading={auth.loading}/>}<span className="version">v3.10.0</span></div>
+      </span>{auth.authenticated && online && pwa.reachable ? <span className="header-connected-mark" role="status" aria-label="GitHub đã kết nối" title={auth.user?.login ? `GitHub: @${auth.user.login} đã kết nối` : 'GitHub đã kết nối'}><Icon name="check" size={17}/></span> : <StatusIndicator online={online && pwa.reachable} authenticated={auth.authenticated} loading={auth.loading}/>}<span className="version">v3.10.1</span></div>
     </header>
     <UXViewIntro activeTab={activeTab} key={activeTab} online={online && pwa.reachable} pending={Boolean(pendingCommit || pendingPR)} />
     <PwaStatusBanner online={online} reachable={pwa.reachable} updateAvailable={pwa.updateAvailable} canApplyUpdate={pwa.canApplyUpdate} applyUpdate={pwa.applyUpdate} checking={pwa.checking} checkForUpdates={pwa.checkForUpdates}/>
@@ -1353,9 +1367,9 @@ export default function Home() {
             <div className="field"><label htmlFor="message">Commit message</label><div className="input-icon"><Icon name="file" size={17}/><input id="message" readOnly value={file ? commitMessage : ''} placeholder="Chọn ZIP để tạo commit message"/></div></div>
             </div></details>
             {preview ? <section className="z310-upload-result" aria-label="Kết quả ZIP đã phân tích">
-              <div className="z310-result-heading"><span className="z310-success-symbol"><Icon name="check" size={20}/></span><div><strong>Đã phân tích ZIP</strong><small>{preview.changes.length} thay đổi · Chưa Push</small></div></div>
+              <div className="z310-result-heading"><span className="z310-success-symbol"><Icon name="check" size={20}/></span><div><strong>Đã phân tích ZIP</strong><small>{preview.changes.length} thay đổi · {preview.identity?.severity==='critical'?'Đã chặn Push':'Chưa Push'}</small></div></div>
               <div className="z310-metrics"><div><strong className="good">+{totalStats.add}</strong><small>Thêm mới</small></div><div><strong className="z310-modify">~{totalStats.modify}</strong><small>Sửa đổi</small></div><div><strong className="bad">−{totalStats.delete}</strong><small>Xóa</small></div></div>
-              {riskSummary.pendingCount > 0 && <p className="z310-warning"><Icon name="shield" size={16}/>{riskSummary.pendingCount} cảnh báo cần xác nhận</p>}
+              {preview.identity?.severity==='critical' ? <p className="z310-warning" role="alert"><Icon name="shield" size={16}/>Sai dự án · Đổi repository hoặc ZIP</p> : riskSummary.pendingCount > 0 && <p className="z310-warning"><Icon name="shield" size={16}/>{riskSummary.pendingCount} cảnh báo cần xác nhận</p>}
               <button className="button primary full workflow-next" disabled={busy || Boolean(backgroundJob || pendingCommit || pendingPR)} onClick={goToReview}><Icon name="file" size={18}/> Xem kết quả <Icon name="arrow" size={18}/></button>
             </section>
               : file && !busy && <button className="button secondary full" disabled={!auth.authenticated || !chosenRepo || Boolean(pendingCommit) || Boolean(pendingPR)} onClick={analyze}>Phân tích lại ZIP <Icon name="arrow" size={18}/></button>}
@@ -1367,17 +1381,18 @@ export default function Home() {
             {phase === PUSH_STAGES.IDLE && !busy && !result && !pendingCommit && !pendingPR && <ActivityEmpty canUpload={chosenRepo} onUpload={() => goToTab('home')}/>}
             <LiveActivityFocus presentation={activityFocus}/>
             {backgroundJob && <div className="zip3918-background-job" role="status"><strong>Server đã nhận Push</strong><span>{backgroundJob.repo} · {backgroundJob.branch}</span><small>Có thể khóa màn hình. Không Push lại khi job đang chạy.</small></div>}
-            {(phase !== PUSH_STAGES.IDLE || busy || result || pendingCommit || pendingPR) && <div className={`push-timeline ${hasPrFlow ? 'with-pr' : ''}`}  aria-label="Tiến trình push và tạo PR">{timeline.map((step, index) => <div key={step.id} className={`timeline-step timeline-${step.state}`}><span className="timeline-icon">{step.state === 'complete' ? <Icon name="check" size={14}/> : index + 1}</span><div><strong>{({validate:'Kiểm tra source',upload:'Upload Git blobs',commit:'Commit & Push',verify:'Xác minh GitHub',pr:'Tạo Pull Request'})[step.id]}</strong><small>{({complete:'Hoàn tất',active:'Đang xử lý',uncertain:'Chưa xác minh',failed:'Cần kiểm tra',waiting:'Chờ xử lý'})[step.state]}</small></div></div>)}</div>}
+            {(phase !== PUSH_STAGES.IDLE || busy || result || pendingCommit || pendingPR) && <div className={`push-timeline ${hasPrFlow ? 'with-pr' : ''}`}  aria-label="Tiến trình push và tạo PR">{timeline.map((step, index) => <div key={step.id} className={`timeline-step timeline-${step.state}`} aria-current={step.state==='active'?'step':undefined}><span className="timeline-icon">{step.state === 'complete' ? <Icon name="check" size={14}/> : step.state==='active' ? <span className="z311-step-spinner" aria-hidden="true"/> : step.state==='failed'? '!' : index + 1}</span><div><strong>{({validate:'Kiểm tra source',upload:'Upload Git blobs',commit:'Commit & Push',verify:'Xác minh GitHub',pr:'Tạo Pull Request'})[step.id]}</strong><small>{step.state==='active' && step.id==='commit' && backgroundJob ? 'Server xử lý Commit/Push và xác minh' : ({complete:'Hoàn tất',active:'Đang xử lý',uncertain:'Chưa xác minh',failed:'Cần kiểm tra',waiting:'Chờ xử lý'})[step.state]}</small></div></div>)}</div>}
 
-            <div className="progress-track" role="progressbar" aria-label="Tiến độ xử lý" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="progress-fill" style={{ width: `${progress}%` }}/></div><p className="status-text" role="status">{status || 'Sẵn sàng nhận file ZIP.'}</p>
-            {transfer && <div className="transfer-card"><div className="transfer-card-head"><strong>Upload Git blobs</strong><span>{transfer.completed}/{transfer.total} file</span></div><div className="transfer-stats"><span>{prettyBytes(transfer.completedBytes)} / {prettyBytes(transfer.totalBytes)}</span><span>{transfer.speedBytesPerSec > 0 ? `${prettyBytes(transfer.speedBytesPerSec)}/s` : 'Đang chuẩn bị…'}</span><span>{transfer.etaSeconds !== null && transfer.etaSeconds < 3600 ? `ETA ~${transfer.etaSeconds}s` : 'ETA chưa xác định'}</span></div><small>Batch {transfer.batch}/{transfer.totalBatches} · Đã dùng lại {transfer.reused} blob · Ước tính có thể dao động theo mạng</small></div>}
+            <div className={`progress-track${backgroundJob || (busy && [PUSH_STAGES.PREFLIGHT,PUSH_STAGES.COMMITTING,PUSH_STAGES.VERIFYING].includes(phase)) ? ' z311-indeterminate' : ''}`} role="progressbar" aria-label="Tiến độ xử lý" aria-valuemin={0} aria-valuemax={100} aria-valuenow={backgroundJob || [PUSH_STAGES.PREFLIGHT,PUSH_STAGES.COMMITTING,PUSH_STAGES.VERIFYING].includes(phase)?undefined:progress}><div className="progress-fill" style={{ width: `${progress}%` }}/></div><p className="status-text" role="status">{status || 'Sẵn sàng nhận file ZIP.'}</p>
+            {transfer && phase===PUSH_STAGES.UPLOADING && <div className="transfer-card"><div className="transfer-card-head"><strong>Upload Git blobs</strong><span>{transfer.completed}/{transfer.total} file</span></div><div className="transfer-stats"><span>{prettyBytes(transfer.completedBytes)} / {prettyBytes(transfer.totalBytes)}</span><span>{transfer.speedBytesPerSec > 0 ? `${prettyBytes(transfer.speedBytesPerSec)}/s` : 'Đang chuẩn bị…'}</span><span>{transfer.etaSeconds !== null && transfer.etaSeconds < 3600 ? `ETA ~${transfer.etaSeconds}s` : 'ETA chưa xác định'}</span></div><small>Batch {transfer.batch}/{transfer.totalBatches} · Đã dùng lại {transfer.reused} blob · Ước tính có thể dao động theo mạng</small></div>}
             <div className="push-status-line"><span className={`network-chip ${online && pwa.reachable ? 'online' : 'offline'}`}>{online && pwa.reachable ? '● Online' : '● Offline'}</span><span className="stage-chip">{phase.replaceAll('_', ' ')}</span></div>
             {pendingCommit && !backgroundJob && visibleRecoveryPush && <details className="pwa-recovery-advanced"><summary>Chi tiết Push chưa xác minh</summary><div className="recovery-banner" role="status"><strong>Cần xác minh lần push trước</strong><p>{pendingCommit.owner}/{pendingCommit.repo} · {pendingCommit.branch} · {pendingCommit.message}</p><button type="button" className="button secondary full" disabled={busy || !online || !auth.authenticated} onClick={() => verifyPending()}><Icon name="refresh" size={16}/> {busy && phase === PUSH_STAGES.VERIFYING ? 'Đang xác minh...' : 'Xác minh push trên GitHub'}</button><small>Chỉ kiểm tra trạng thái, không tạo commit mới.</small></div></details>}
             {pendingPR && visibleRecoveryPR && <details className="pwa-recovery-advanced"><summary>Chi tiết Pull Request chưa xác minh</summary><div className="branch-pending" role="status"><strong>Branch đã push · PR chưa xác nhận</strong><p>{pendingPR.owner}/{pendingPR.repo} · {pendingPR.sourceBranch} → {pendingPR.baseBranch}<br/>Commit {pendingPR.expectedSourceHead.slice(0,12)}</p><button type="button" className="button secondary" onClick={retryPendingPR} disabled={busy || !online || !auth.authenticated}>Kiểm tra / Tạo PR</button><small>Không upload ZIP hoặc tạo commit mới. Server kiểm tra PR đã tồn tại trước khi tạo.</small></div></details>}
             {error && <div className="error-banner" role="alert">{error}{errorHint && <p className="error-hint">{errorHint}</p>}</div>}
-            {phase === PUSH_STAGES.FAILED && !busy && !pendingCommit && !pendingPR && !backgroundJob && file && <button type="button" className="button secondary full z310-activity-retry" onClick={() => {setConfirmed(false);goToTab('home');if(preview)setReviewOpen(true);}}>{preview ? 'Quay lại Review' : 'Quay lại ZIP'}</button>}
-            {result && <PushOutcome result={result} onCopy={copyCommitSha}/>}
-            {phase === PUSH_STAGES.SUCCEEDED && !pendingCommit && !pendingPR && <div className="workflow-complete"><div><strong>Đã xác minh trên GitHub</strong><small>Bạn có thể bắt đầu bản ZIP tiếp theo mà không cần chọn lại repository.</small></div><button type="button" className="button primary" onClick={startNextVersion} disabled={busy}>Push bản tiếp theo <Icon name="arrow" size={16}/></button></div>}
+            {phase === PUSH_STAGES.FAILED && !busy && !pendingCommit && !pendingPR && !backgroundJob && file && <button type="button" className="button secondary full z310-activity-retry" onClick={() => {goToTab('home');if(preview?.identity?.severity==='critical')setDecisionSheetOpen(true);else if(preview)setReviewOpen(true);}}>{preview ? 'Quay lại Review' : 'Quay lại ZIP'}</button>}
+            {result && !completedResult && <PushOutcome result={result} onCopy={copyCommitSha}/>}
+            {completedResult && <div className="z311-result-compact"><Icon name="check" size={20}/><div><strong>{result.pr?'Pull Request đã xác minh':'Push thành công'}</strong><small>{result.displayRepo} · {result.displayBranch} · {result.sha.slice(0,12)}</small></div><button type="button" className="button secondary" onClick={()=>setSuccessOpen(true)}>Xem kết quả</button></div>}
+
             <RecoveryCenter push={backgroundJob ? null : pendingCommit} pr={pendingPR} online={online && pwa.reachable} busy={busy} authenticated={auth.authenticated} authorizedRepos={repos} onVerifyPush={() => verifyPending()} onCheckPR={retryPendingPR} onOpenHistory={() => goToTab('history')}/>
           </article>
           {activeTab === 'history' && <HistoryPanel authenticated={auth.authenticated} owner={owner} repo={repo} branch={branch} online={online} busy={busy} setBusy={setBusy} pendingPush={pendingCommit} api={api} requestOnce={requestOnce} onRollback={(outcome)=>logLocalAction({kind:'rollback',state:'success',repo:`${owner}/${repo}`,sha:outcome.sha,message:'Rollback verified'})}/>}
@@ -1410,7 +1425,7 @@ export default function Home() {
                 {workspaceOpen && <WorkspacePanel hostView="settings" key={`${owner}/${repo}@${branch}`} authenticated={auth.authenticated} owner={owner} repo={repo} branch={branch} online={online} busy={busy} onBack={() => {workspaceDirtyRef.current=false;setWorkspaceOpen(false);}} onDirtyChange={onWorkspaceDirtyChange} api={api} onCommit={(outcome)=>{reset();logLocalAction({kind:'quick-edit',state:'success',repo:`${owner}/${repo}`,sha:outcome?.sha,message:'Quick Edit saved'});}}/>}
               </div>
             </details>
-            <div className="settings-info"><span>Phiên bản</span><strong>v3.10.0</strong></div>
+            <div className="settings-info"><span>Phiên bản</span><strong>v3.10.1</strong></div>
             <div className="settings-info"><span>PWA</span><strong>{pwa.updateAvailable ? 'Có bản cập nhật' : pwa.reachable ? 'Đã kết nối' : 'Offline / Không phản hồi'}</strong></div>
             <button type="button" className="button secondary full" disabled={!online || pwa.checking} onClick={pwa.checkForUpdates}>{pwa.checking ? 'Đang kiểm tra bản mới...' : 'Kiểm tra cập nhật PWA'}</button>
             <div className="settings-info"><span>Chế độ GitHub</span><strong>GitHub App · User Token</strong></div>
@@ -1421,7 +1436,7 @@ export default function Home() {
         </div>
       </section>
     </main>
-    {preview && activeTab === 'home' && <ModalSheet open={reviewOpen} onClose={() => setReviewOpen(false)} title="Kết quả phân tích thay đổi" variant="sheet" className="z310-review-modal" footer={<div className="z310-review-footer"><button type="button" className="button secondary" onClick={() => setReviewOpen(false)}>Đóng</button><button type="button" className="button primary" disabled={busy || !selectedChanges.length || Boolean(backgroundJob || pendingCommit || pendingPR)} onClick={openDecisionSheet}><Icon name={riskSummary.pendingCount ? 'shield' : 'upload'} size={18}/>{riskSummary.pendingCount ? `Xử lý ${riskSummary.pendingCount} cảnh báo` : 'Xác nhận & Push'}</button></div>}>
+    {preview && activeTab === 'home' && <ModalSheet open={reviewOpen} onClose={() => setReviewOpen(false)} title="Kết quả phân tích thay đổi" variant="sheet" className="z310-review-modal" footer={<div className="z310-review-footer"><button type="button" className="button secondary" onClick={() => setReviewOpen(false)}>Đóng</button><button type="button" className="button primary" disabled={busy || !selectedChanges.length || Boolean(backgroundJob || pendingCommit || pendingPR)} onClick={openDecisionSheet}><Icon name={riskSummary.pendingCount ? 'shield' : 'upload'} size={18}/>{preview.identity?.severity==='critical'?'Đổi dự án': 'Xác nhận & Push'}</button></div>}>
           <article ref={previewRef} className="panel preview-panel z310-review-content">
             
             {!preview ? busy && (phase === PUSH_STAGES.ANALYZING || phase === PUSH_STAGES.PREFLIGHT) ? <LoadingSkeleton kind="panel" label="Đang phân tích ZIP và kiểm tra GitHub…"/> : <StatusEmpty icon="scan" title="Chưa có ZIP" description="Chọn ZIP để bắt đầu Review."/> : <>
@@ -1430,19 +1445,19 @@ export default function Home() {
               <div className="stat-grid"><div><strong className="good">+{stats.add}</strong><span>Thêm</span></div><div><strong className="warn">~{stats.modify}</strong><span>Sửa</span></div><div><strong className="bad">−{stats.delete}</strong><span>Xóa</span></div></div>
               <button type="button" className={`zip396-review-risk-banner zip396-review-risk-banner--${riskSummary.hasCritical ? 'critical' : riskSummary.pendingCount ? 'pending' : riskSummary.items.length ? 'advisory' : 'clear'}`} onClick={focusRiskCenter} aria-label={riskSummary.pendingCount ? `Xem ${riskSummary.pendingCount} cảnh báo cần xác nhận trước khi Push` : 'Xem kết quả kiểm tra rủi ro'}>
                 <span className="zip396-review-risk-banner-icon" aria-hidden="true"><Icon name={riskSummary.items.length ? 'shield' : 'check'} size={21}/></span>
-                <span className="zip396-review-risk-banner-text"><strong>{preview.identity?.severity === 'critical' && !projectMismatchConfirmed ? 'Có dấu hiệu khác dự án' : riskSummary.pendingCount ? `${riskSummary.pendingCount} cảnh báo cần xác nhận` : riskSummary.items.length ? `${riskSummary.items.length} cảnh báo cần xem` : 'Kiểm tra an toàn'}</strong><small>{riskSummary.hasCritical ? 'Nghiêm trọng · Kiểm tra ngay' : riskSummary.pendingCount ? 'Mở cảnh báo' : riskSummary.items.length ? 'Xem chi tiết' : 'Đã quét source'}</small></span>
+                <span className="zip396-review-risk-banner-text"><strong>{preview.identity?.severity === 'critical' ? 'Có dấu hiệu khác dự án' : riskSummary.pendingCount ? `${riskSummary.pendingCount} cảnh báo cần xác nhận` : riskSummary.items.length ? `${riskSummary.items.length} cảnh báo cần xem` : 'Kiểm tra an toàn'}</strong><small>{riskSummary.hasCritical ? 'Nghiêm trọng · Kiểm tra ngay' : riskSummary.pendingCount ? 'Mở cảnh báo' : riskSummary.items.length ? 'Xem chi tiết' : 'Đã quét source'}</small></span>
                 <span className="zip396-review-risk-banner-arrow" aria-hidden="true"><Icon name="arrow" size={17}/></span>
               </button>
               <span id="push-readiness-help" className="visually-hidden">Trạng thái trước khi Push: {riskSummary.pendingCount ? `Còn ${riskSummary.pendingCount} xác nhận tại Đánh giá rủi ro` : pushReadiness.title}. {pushReadiness.detail}</span>
               <section className="premium-review-confirm" aria-label="Xác nhận và Push"><div className="premium-decision-heading"><strong>{releaseStrategy === 'pr' ? 'Xác nhận tạo Pull Request' : 'Sẵn sàng Commit & Push'}</strong><small>{selectedChanges.length} thay đổi · {preview.input.owner}/{preview.input.repo} · {preview.input.branch}</small></div>
                 {!['SECURITY', 'SYNC', 'CONFIRM', 'READY'].includes(pushReadiness.code) && <ReviewReadiness state={pushReadiness} selectedCount={selectedChanges.length} totalCount={preview.changes.length} strategy={releaseStrategy}/>}
-                {riskSummary.pendingCount > 0 && <p className="review-risk-next-step" role="status">Còn {riskSummary.pendingCount} cảnh báo chưa xác nhận.</p>}
+
               </section>
               
               <details className="premium-review-files" open={fileDetailsOpen} onToggle={(event) => setFileDetailsOpen(event.currentTarget.open)}>
                 <summary className="premium-review-files-trigger"><span><strong>File thay đổi</strong><small>{selectedChanges.length}/{preview.changes.length} được chọn</small></span><span aria-hidden="true" className="premium-files-chevron">⌄</span></summary>
               {fileDetailsOpen && <>
-              <div className="review-select-summary"><div><strong>{selectedChanges.length}/{preview.changes.length} file đã chọn</strong><small>File bỏ chọn được giữ nguyên.</small></div><span>{prettyBytes(selectedBytes)}</span></div>
+
               <div className="archive-meta">{preview.archive.files.length} file · {prettyBytes(preview.archive.unpackedSize)} đã giải nén{preview.archive.wrapper ? ` · Bỏ thư mục gốc: ${preview.archive.wrapper}/` : ''}{preview.archive.ignored ? ` · Bỏ qua ${preview.archive.ignored} file` : ''}</div>
               <div className="diff-filters" role="group" aria-label="Lọc file thay đổi">{[{id:'all',label:'Tất cả',n:preview.changes.length},{id:'add',label:'Thêm',n:totalStats.add},{id:'modify',label:'Sửa',n:totalStats.modify},{id:'delete',label:'Xóa',n:totalStats.delete}].map((option) => <button type="button" key={option.id} className={`diff-filter ${changeFilter === option.id ? 'selected' : ''}`} aria-pressed={changeFilter === option.id} onClick={() => setChangeFilter(option.id)}>{option.label} <span>{option.n}</span></button>)}</div>
               <div className="review-toolbar"><div className="input-icon"><Icon name="search" size={16}/><input type="search" aria-label="Tìm file thay đổi" placeholder="Tìm tên file" value={reviewSearch} onChange={e => setReviewSearch(e.target.value)}/></div><div className="review-bulk"><button type="button" disabled={busy} onClick={() => bulkSelection(true)}>Chọn tất cả</button><button type="button" disabled={busy} onClick={() => bulkSelection(false)}>Bỏ chọn tất cả</button></div></div>
@@ -1464,44 +1479,35 @@ export default function Home() {
             </>}
           </article>
     </ModalSheet>}
-          {preview && activeTab === 'home' && <ModalSheet open={riskSheetOpen} onClose={() => setRiskSheetOpen(false)} title="Đánh giá rủi ro" variant="sheet">
-            <div className="zip396-risk-sheet">
-              <div className="zip397-risk-destination">
-                <span>Đích cập nhật</span>
-                <strong>{preview.input.owner}/{preview.input.repo} · {preview.input.branch}</strong>
-              </div>
-              <ReviewRiskCenter summary={riskSummary} busy={busy} owner={preview.input.owner} repo={preview.input.repo} branch={preview.input.branch}
-                onSecurityDecision={() => { setRiskSheetOpen(false); setSecurityDialogOpen(true); }}
-                onMismatchConsent={(value) => { setProjectMismatchConfirmed(value); setConfirmed(false); }}
-                onSyncConsent={(value) => { setSyncConfirmed(value); setConfirmed(false); }}
-                onShowDetails={() => { setRiskSheetOpen(false); setReviewOpen(true); window.setTimeout(showReviewDiagnostics, 280); }}/>
-              {preview.identity?.severity === 'critical' && <div className="z310-mismatch-actions"><button type="button" className="button secondary full" disabled={busy} onClick={() => {setRiskSheetOpen(false);setReviewOpen(false);setRepoSheetOpen(true);}}>Đổi repository</button><button type="button" className="button secondary full" disabled={busy} onClick={() => {setRiskSheetOpen(false);setReviewOpen(false);}}>Quay lại để thay ZIP</button></div>}
-              {riskSummary.pendingCount === 0 && <button type="button" className="button secondary full zip396-risk-sheet-done" onClick={() => { setRiskSheetOpen(false); setReviewOpen(true); }}>{riskSummary.items.length ? 'Trở lại Review' : 'Đóng'}</button>}
-            </div>
-          </ModalSheet>}
-          {preview && activeTab === 'home' && <ModalSheet open={decisionSheetOpen} onClose={() => setDecisionSheetOpen(false)} title={releaseStrategy === 'pr' ? 'Xác nhận tạo Pull Request' : 'Xác nhận Commit & Push'} variant="sheet">
-            <div className="zip396-sheet">
-              <div className="zip396-sheet-summary">
-                <strong>{selectedChanges.length}/{preview.changes.length} file đã chọn</strong>
-                <small>{preview.input.owner}/{preview.input.repo} · {preview.input.branch} · {prettyBytes(selectedBytes)}</small>
-              </div>
-              <div className="zip396-sheet-metrics" aria-hidden="true">
-                <span className="zip396-metric zip396-metric--good">+{stats.add} thêm</span>
-                <span className="zip396-metric zip396-metric--warn">~{stats.modify} sửa</span>
-                <span className="zip396-metric zip396-metric--bad">−{stats.delete} xóa</span>
-              </div>
-              {(riskSummary.pendingCount > 0 || !['CONFIRM','READY'].includes(pushReadiness.code)) ? <div className="zip396-sheet-alert" role="status">
-                <strong>{riskSummary.pendingCount > 0 ? `${riskSummary.pendingCount} cảnh báo chưa xác nhận` : pushReadiness.title}</strong>
-                <p>{riskSummary.pendingCount > 0 ? 'Kiểm tra và xác nhận rủi ro trước khi Push.' : pushReadiness.detail}</p>
-                {riskSummary.pendingCount > 0 ? <button type="button" className="button secondary full" onClick={focusRiskCenter}><Icon name="arrow" size={16}/> Xem cảnh báo</button> : <button type="button" className="button secondary full" onClick={() => setDecisionSheetOpen(false)}>Quay lại Review</button>}
-              </div> : <>
-                <div className="zip397-final-status" role="status"><Icon name="shield" size={17}/> {confirmed ? 'Đã xác nhận Review' : 'Xác nhận để tiếp tục'}</div>
-                <label className="confirm-row zip396-sheet-consent"><input type="checkbox" checked={confirmed} disabled={busy || !selectedChanges.length || (requiresConsent && !sensitiveConsent) || (preview.identity?.severity === 'critical' && !projectMismatchConfirmed)} onChange={(e) => setConfirmed(e.target.checked)}/><span>Tôi đã kiểm tra và đồng ý {releaseStrategy === 'pr' ? 'tạo PR' : 'Push'} lên <b>{preview.input.branch}</b>.</span></label>
-                <button type="button" className="button primary full zip396-sheet-push" disabled={!canSubmitPush} aria-describedby="push-readiness-help" onClick={push}><Icon name="upload" size={17}/> {busy ? 'Đang xử lý...' : releaseStrategy === 'pr' ? `Push & Create PR (${selectedChanges.length})` : `Commit & Push (${selectedChanges.length})`}</button>
-              </>}
-            </div>
-          </ModalSheet>}
-    <footer><span>Zipverra · v3.10.0</span><span>GitHub App · <span className="accent">Vercel Ready</span></span></footer>
+    {preview && activeTab==='home' && <ModalSheet open={decisionSheetOpen} onClose={()=>{setDecisionSheetOpen(false);if(preview.identity?.severity!=='critical')setReviewOpen(true);}} title={preview.identity?.severity==='critical'?'Phát hiện sai dự án':releaseStrategy==='pr'?'Xác nhận tạo Pull Request':'Xác nhận Commit & Push'} variant="sheet" className="z311-confirm-modal">
+      {preview.identity?.severity==='critical' ? <div className="z311-mismatch" role="alert">
+        <div className="z311-mismatch-emblem"><Icon name="shield" size={30}/></div>
+        <strong>Đã chặn Push để bảo vệ source</strong>
+        <div className="zip396-sheet-summary"><small>Dự án trong ZIP</small><strong>{preview.identity.localLabel}</strong><small>{preview.filename}</small><hr/><small>Repository đang chọn</small><strong>{preview.input.owner}/{preview.input.repo} · {preview.input.branch}</strong><small>{preview.identity.remoteLabel}</small></div>
+        <button type="button" className="button primary full" disabled={busy} onClick={()=>{setDecisionSheetOpen(false);setReviewOpen(false);setRepoSheetOpen(true);}}>Đổi repository</button>
+        <button type="button" className="button secondary full" disabled={busy} onClick={()=>{setDecisionSheetOpen(false);setReviewOpen(false);fileInput.current?.click();}}>Chọn ZIP khác</button>
+      </div> : <div className="zip396-sheet z311-unified-consent">
+        <div className="zip396-sheet-summary"><strong>{preview.input.owner}/{preview.input.repo} · {preview.input.branch}</strong><small>{selectedChanges.length} file · {prettyBytes(selectedBytes)} · {releaseStrategy==='pr'?'Pull Request':'Direct Push'}</small></div>
+        <div className="zip396-sheet-metrics"><span className="zip396-metric zip396-metric--good">+{stats.add} thêm</span><span className="zip396-metric zip396-metric--warn">~{stats.modify} sửa</span><span className="zip396-metric zip396-metric--bad">−{stats.delete} xóa</span></div>
+        {preview.identity?.severity==='uncertain' || preview.identity?.severity==='unknown' ? <p className="z311-identity-note" role="status">Chưa xác minh được danh tính dự án. Kiểm tra đúng repository trước khi tiếp tục.</p>:null}
+        {requiresConsent && <section className="z311-consent-warning"><strong><Icon name="shield" size={17}/> {sensitiveFindings.length} cảnh báo thông tin nhạy cảm</strong><p>Token hoặc mật khẩu có thể bị lộ khi Push. Kiểm tra hoặc bỏ chọn file nếu cần. Thu hồi/đổi khóa nếu đã lộ.</p><div className="sensitive-consent-paths">{[...new Set(sensitiveFindings.map(f=>f.path))].map(p=><code key={p}>{p}</code>)}</div><label className="confirm-row"><input type="checkbox" checked={sensitiveConsent} disabled={busy} onChange={e=>setSensitiveConsent(e.target.checked)}/><span>Tôi hiểu rủi ro và đồng ý tiếp tục với các file này.</span></label></section>}
+        {mode==='sync' && stats.delete>0 && <section className="z311-consent-warning"><label className="confirm-row"><input type="checkbox" checked={syncConfirmed} disabled={busy} onChange={e=>setSyncConfirmed(e.target.checked)}/><span>Tôi đồng ý xóa {stats.delete} file trên GitHub.</span></label></section>}
+        {riskSummary.items.some(item=>!item.required) && <details className="z311-consent-details"><summary>Cảnh báo khác</summary>{riskSummary.items.filter(item=>!item.required).map(item=><p key={item.id}>{item.title} · {item.detail}</p>)}</details>}
+        {!['READY','SECURITY','SYNC'].includes(pushReadiness.code) && <p role="status">{pushReadiness.detail}</p>}
+        <button type="button" className="button primary full zip396-sheet-push" disabled={!canSubmitPush} aria-describedby="push-readiness-help" onClick={push}><Icon name="upload" size={17}/> {releaseStrategy==='pr'?'Xác nhận Push & PR':'Xác nhận Push'}</button>
+        <button type="button" className="button secondary full" onClick={()=>{setDecisionSheetOpen(false);setReviewOpen(true);}}>Quay lại Review</button>
+      </div>}
+    </ModalSheet>}
+    {completedResult && <ModalSheet open={successOpen} onClose={()=>setSuccessOpen(false)} title="Kết quả Push" variant="sheet" className="z311-success-modal">
+      <div className="z311-success-content"><div className="z311-success-mark" aria-hidden="true"><Icon name="check" size={36}/></div><h2>{result.pr?'Đã tạo Pull Request!':'Push thành công!'}</h2><p>{result.pr?'Commit và Pull Request đã xác minh. Chưa merge vào nhánh đích.':'Đã xác minh commit trên GitHub.'}</p>
+        <div className="zip396-sheet-summary"><strong>{result.displayRepo} · {result.displayBranch}</strong><div className="polish-outcome-sha"><code>{result.sha.slice(0,12)}</code><button type="button" onClick={()=>copyCommitSha(result.sha)}>Copy SHA</button></div></div>
+        {result.summary ? <div className="zip396-sheet-metrics"><span className="zip396-metric zip396-metric--good">+{result.summary.add} thêm</span><span className="zip396-metric zip396-metric--warn">~{result.summary.modify} sửa</span><span className="zip396-metric zip396-metric--bad">−{result.summary.delete} xóa</span></div>:Number.isInteger(result.changed)?<p>{result.changed} thay đổi đã xác minh</p>:null}
+        <button className="button primary full" type="button" onClick={()=>{setSuccessOpen(false);startNextVersion();}}>Push bản tiếp theo <Icon name="arrow" size={16}/></button>
+        {(result.pr?.url || result.url) && <a className="button secondary full" href={result.pr?.url||result.url} target="_blank" rel="noopener noreferrer">{result.pr?'Xem Pull Request':'Xem commit trên GitHub'}</a>}
+        <button className="button secondary full" type="button" onClick={()=>setSuccessOpen(false)}>Đóng</button>
+      </div>
+    </ModalSheet>}
+    <footer><span>Zipverra · v3.10.1</span><span>GitHub App · <span className="accent">Vercel Ready</span></span></footer>
   </div>
   <ModalSheet open={Boolean(preview && diffViewer && activeTab === 'home')} title={`Diff · ${diffViewer?.path || ''}`}
     onClose={() => { diffRequestRef.current += 1; setDiffViewer(null); }} variant="diff">
@@ -1515,16 +1521,6 @@ export default function Home() {
             <code>{line.text || ' '}</code>
           </div>)}
         </div>}
-    </div>
-  </ModalSheet>
-  <ModalSheet open={Boolean(preview && securityDialogOpen && requiresConsent)} onClose={() => setSecurityDialogOpen(false)} title="Cảnh báo thông tin nhạy cảm" variant="sheet">
-    <div className="sensitive-consent-modal" role="alert">
-      <div className="sensitive-consent-alert"><Icon name="shield" size={26}/><div><strong>Security Scan phát hiện rủi ro · Không tự động Push</strong><p>Phát hiện {securityReport?.critical || 0} Critical / {sensitiveFindings.length} cảnh báo nhạy cảm trong {new Set(sensitiveFindings.map(f => f.path)).size} file được chọn.</p></div></div>
-      <p>Nếu repository công khai, token hoặc mật khẩu thật có thể bị lộ ngay khi Push hoặc tạo Pull Request. Nên bỏ các file này khỏi ZIP và thu hồi/đổi khóa nếu đã lộ.</p>
-      <div className="sensitive-consent-paths" aria-label="Danh sách file cảnh báo">{[...new Set(sensitiveFindings.map(f => f.path))].slice(0,5).map(p => <code key={p}>{p}</code>)}{new Set(sensitiveFindings.map(f => f.path)).size > 5 && <small>Và các file khác trong Security Scan.</small>}</div>
-      <p><strong>Bạn có muốn tiếp tục với những file này không?</strong></p>
-      <div className="sensitive-consent-actions"><button className="button secondary full" type="button" onClick={() => { setSensitiveConsent(false); setConfirmed(false); setSecurityDialogOpen(false); }}>Không, kiểm tra lại</button><button className="button primary full" type="button" onClick={() => { setSensitiveConsent(true); setConfirmed(false); setSecurityDialogOpen(false); }}>Có, tôi hiểu rủi ro · Tiếp tục</button></div>
-      <small>Chọn Có cho phép tiếp tục với cảnh báo Security Scan của đúng danh sách file đang chọn. Bạn vẫn phải tick xác nhận Commit/PR. Không thể bỏ qua quyền GitHub, GitHub Push Protection, kiểm tra ZIP hoặc các lỗi kỹ thuật.</small>
     </div>
   </ModalSheet>
   <RepositoryPickerSheet open={repoSheetOpen} onClose={() => setRepoSheetOpen(false)}

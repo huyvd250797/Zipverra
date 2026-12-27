@@ -8,10 +8,10 @@ const read=(name)=>readFileSync(join(root,name),'utf8');
 const page=read('app/page.jsx'), ui=read('app/components/ProfessionalUI.jsx');
 const theme=read('app/styles/pro-design-system.css');
 
-test('v3.10.0 metadata and performance UI stylesheet are connected to RootLayout',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
+test('v3.10.1 metadata and performance UI stylesheet are connected to RootLayout',()=>{
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
   assert.match(read('app/layout.jsx'), /import '\.\/styles\/pro-design-system\.css'/);
-  assert.match(page,/v3\.10\.0/);
+  assert.match(page,/v3\.10\.1/);
 });
 test('UI design tokens share colors, space, radius and motion defaults',()=>{
   for(const token of ['--pro-bg','--pro-surface','--pro-border','--pro-text','--pro-muted','--pro-accent','--pro-focus','--pro-radius-lg','--pro-space-4','--pro-ease'])
@@ -38,7 +38,7 @@ test('workflow stepper is accessible and uses progress rail + active-step summar
 test('UI changes preserve repository-first selection, review and Activity redirect',()=>{
   assert.match(page,/goToTab\('home'\)/);
   assert.match(page,/onClick=\{analyze\}/);
-  assert.match(page,/setConfirmed\(false\)/);
+  assert.match(page,/setSensitiveConsent\(false\)/);
   assert.match(page,/goToTab\('activity'\)/);
   assert.match(page,/requestOnce\('background-push\/start', commitPayload\)/);
   assert.match(page,/\(requiresConsent && !sensitiveConsent\)/);

@@ -7,10 +7,10 @@ const page = read('app/page.jsx');
 const css = read('app/styles/desktop-workspace-v390.css');
 const layout = read('app/layout.jsx');
 
-test('v3.10.0 desktop workbench is a responsive layer loaded after prior mobile styles',()=>{
-  assert.equal(APP_VERSION,'3.10.0');
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
-  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.0/);
+test('v3.10.1 desktop workbench is a responsive layer loaded after prior mobile styles',()=>{
+  assert.equal(APP_VERSION,'3.10.1');
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
+  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.1/);
   assert.ok(layout.indexOf('large-archive-v389.css') < layout.indexOf('desktop-workspace-v390.css'));
   assert.match(css,/\.desktop-workspace-nav,\.desktop-session-bar,\.desktop-topbar-path\{display:none\}/);
   assert.match(css,/@media \(min-width:1100px\)/);
@@ -41,7 +41,7 @@ test('desktop renders active panels and mobile uses four tabs',()=>{
 test('upload stays paired with independent Review; GitHub guards and confirmation remain intact',()=>{
   assert.match(css,/main\[data-active-view="home"\] \.content-grid\{grid-template-columns/);
   assert.match(css,/main\[data-active-view="home"\] \.preview-panel\{min-height:0;max-height/);
-  assert.match(page,/<ReviewRiskCenter summary=\{riskSummary\}/);
+  assert.match(page,/className="zip396-sheet z311-unified-consent"/);
   assert.match(page,/disabled=\{!canSubmitPush\}/);
   assert.match(page,/setFileDetailsOpen\(false\)/);
   assert.match(page,/await refreshExpiringAttestations/);

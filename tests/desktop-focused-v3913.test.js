@@ -9,11 +9,11 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 const page = read('app/page.jsx');
 const css = read('app/styles/desktop-focused-v3913.css');
 
-test('v3.10.0 metadata, public cache and desktop-only layer are aligned', () => {
-  assert.equal(APP_VERSION, '3.10.0');
+test('v3.10.1 metadata, public cache and desktop-only layer are aligned', () => {
+  assert.equal(APP_VERSION, '3.10.1');
   assert.equal(JSON.parse(read('package.json')).version, APP_VERSION);
-  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.0/);
-  assert.match(page, /Zipverra · v3\.10\.0/);
+  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.1/);
+  assert.match(page, /Zipverra · v3\.10\.1/);
   assert.ok(read('app/layout.jsx').indexOf('upload-hub-v399.css') < read('app/layout.jsx').indexOf('desktop-focused-v3913.css'));
 });
 test('desktop stage is based on a completed Preview, not just a selected archive', () => {
@@ -33,7 +33,7 @@ test('after analysis, desktop review replaces Upload and preserves gated Push in
   assert.match(css, /grid-template-rows:minmax\(0,1fr\) auto!important/);
   assert.match(css, /data-zip-stage="review"\] \.zip392-action-dock/);
   assert.match(css, /overflow-y:auto!important/);
-  assert.match(page, /<ReviewRiskCenter summary=\{riskSummary\}/);
+  assert.match(page, /className="zip396-sheet z311-unified-consent"/);
   assert.match(page, /disabled=\{!canSubmitPush\}/);
 });
 test('review stage allows replacing ZIP without adding a GitHub write action', () => {

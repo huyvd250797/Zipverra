@@ -47,7 +47,7 @@ test('help sheet can be closed, is labelled, keyboard focusable and prevents scr
   const layout = read('app/layout.jsx');
   assert.match(content, /<ModalSheet open=\{open\}/);
   assert.match(modal, /aria-labelledby=\{titleId\}/);
-  assert.match(modal, /<strong id=\{titleId\}>\{rendered\.title\}<\/strong>/);
+  assert.match(modal, /<strong id=\{titleId\} tabIndex=\{-1\}>\{rendered\.title\}<\/strong>/);
   assert.match(modal, /aria-label=\{`Đóng \$\{rendered\.title\}`\}/);
   assert.match(modal, /event\.target === event\.currentTarget/);
   assert.match(styles, /::backdrop/);
@@ -63,7 +63,7 @@ test('security critical, sync deletion warning and explicit confirmation remain 
   assert.match(main, /\(requiresConsent && !sensitiveConsent\)/);
   assert.match(main, /mode === 'sync'/);
   assert.match(main, /Sync có thể xóa file trên GitHub/);
-  assert.match(main, /!confirmed \|\| \(mode === 'sync'/);
+  assert.match(main, /\(mode === 'sync'/);
   assert.match(main, /<ReviewReadiness state=\{pushReadiness\}/);
   assert.match(main, /disabled=\{!canSubmitPush\}/);
   assert.match(ui, /state\.detail/);

@@ -8,11 +8,11 @@ const page = read('app/page.jsx');
 const css = read('app/styles/visual-qa-v380.css');
 const layout = read('app/layout.jsx');
 
-test('v3.10.0 consistent runtime, service worker cache, footer and stylesheet order',()=>{
-  assert.equal(JSON.parse(read('package.json')).version, '3.10.0');
-  assert.match(read('lib/pwa-reliability.js'), /APP_VERSION = '3\.10\.0'/);
-  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.0/);
-  assert.match(page, /Zipverra · v3\.10\.0/);
+test('v3.10.1 consistent runtime, service worker cache, footer and stylesheet order',()=>{
+  assert.equal(JSON.parse(read('package.json')).version, '3.10.1');
+  assert.match(read('lib/pwa-reliability.js'), /APP_VERSION = '3\.10\.1'/);
+  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.1/);
+  assert.match(page, /Zipverra · v3\.10\.1/);
   assert.ok(layout.indexOf('modal-motion-v360.css') < layout.indexOf('visual-qa-v380.css'));
 });
 
@@ -27,18 +27,18 @@ test('large file review stays bounded with keyboard scrolling and no page-height
 
 test('Review footer opens confirmation, never a second commit control',()=>{
   assert.match(page,/const openDecisionSheet = \(\) =>/);
-  assert.match(page,/if \(riskSummary\.pendingCount > 0\) \{ focusRiskCenter\(\); return; \}/);
+  assert.match(page,/setReviewOpen\(false\);\s*setDecisionSheetOpen\(true\)/);
   assert.doesNotMatch(page,/className="review-return-bar"/);
   assert.match(page,/className="z310-review-footer"/);
   assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1);
   assert.match(page,/disabled=\{!canSubmitPush\}/);
-  assert.match(page,/className="confirm-row zip396-sheet-consent"/);
+  assert.match(page,/className="zip396-sheet z311-unified-consent"/);
 });
 
 test('changing selection always invalidates both confirmations and blocks unsafe actions',()=>{
-  assert.match(page, /function updateSelection\(path\)[\s\S]*?setConfirmed\(false\); setSyncConfirmed\(false\);/);
-  assert.match(page, /function bulkSelection\(keep\)[\s\S]*?setConfirmed\(false\); setSyncConfirmed\(false\);/);
-  assert.match(page, /setConfirmed\(false\); setSyncConfirmed\(false\); setSensitiveConsent\(false\);[\s\S]*?setStatus\(changes\.length/);
+  assert.match(page, /function updateSelection\(path\)[\s\S]*?setSyncConfirmed\(false\);/);
+  assert.match(page, /function bulkSelection\(keep\)[\s\S]*?setSyncConfirmed\(false\);/);
+  assert.match(page, /setSyncConfirmed\(false\);\s*setSensitiveConsent\(false\);[\s\S]*?setStatus\(identity\.severity/);
   assert.match(page, /securityReport\?\.critical, sensitiveFindings\.length/);
   const args = {hasPreview:true,selectedCount:2000,critical:0,authenticated:true,online:true,busy:false,pending:false,confirmed:true,syncDeleteCount:2,syncConfirmed:true};
   assert.equal(reviewReadiness(args).ready,true);

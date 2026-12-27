@@ -7,11 +7,11 @@ const read=name=>readFileSync(new URL(`../${name}`,import.meta.url),'utf8');
 const repos=['team/Finzaro','team/Zipverra','team/SendInt','team/TestPilot','team/Extra'].map(full_name=>({full_name}));
 const now=Date.now();
 
-test('v3.10.0 version and CSS cascade are aligned',()=>{
-  assert.equal(APP_VERSION,'3.10.0');
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
-  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.0/);
-  assert.match(read('app/page.jsx'),/Zipverra · v3\.10\.0/);
+test('v3.10.1 version and CSS cascade are aligned',()=>{
+  assert.equal(APP_VERSION,'3.10.1');
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
+  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.1/);
+  assert.match(read('app/page.jsx'),/Zipverra · v3\.10\.1/);
   const layout=read('app/layout.jsx');
   assert.ok(layout.indexOf('one-screen-v392.css') < layout.indexOf('quick-actions-v393.css'));
 });
@@ -95,5 +95,5 @@ test('quick UI remains compact, responsive and never hides safety details',()=>{
   assert.match(css,/data-theme="light"/);
   assert.match(css,/prefers-reduced-motion/);
   assert.match(page,/onClick=\{push\}/);
-  assert.match(page,/ReviewRiskCenter/);
+  assert.match(page,/z311-unified-consent/);
 });

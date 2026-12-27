@@ -21,7 +21,7 @@ test('sync deletions need independent confirmation on top of usual preview conse
  assert.match(page, /stats\?\.delete > 0 && !syncConfirmed/);
  assert.match(page, /disabled=\{!canSubmitPush\}/);
  assert.match(read('lib/ux-polish.js'), /syncDeleteCount > 0 && !syncConfirmed/);
- assert.match(page, /!confirmed/);
+ assert.match(page, /onClick=\{push\}/);
 });
 test('app keeps mobile safe area, dark/light preferences and reduced motion', () => {
  const css = read('app/globals.css');

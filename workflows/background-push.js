@@ -26,7 +26,7 @@ export async function completeGitHubPush(data, encryptedSession) {
     try {
       const checked=await verifyPush(token,data);
       if (checked.state==='applied' && checked.verified) outcome={...checked,recovered:true};
-      else return {state:checked.state==='not_applied'?'not_applied':'unconfirmed',reason: String(error?.message||'Chưa xác minh được GitHub.').slice(0,250)};
+      else return {state:checked.state==='not_applied'?'not_applied':'unconfirmed',code:typeof error?.code==='string'?error.code:'PUSH_ERROR',reason: String(error?.message||'Chưa xác minh được GitHub.').slice(0,250)};
     } catch {return {state:'unconfirmed',reason:'Không thể đọc HEAD từ GitHub. Tuyệt đối không tự Push lại.'};}
   }
   if (!data.prRequest) return {state:'succeeded',outcome};

@@ -1,3 +1,9 @@
+## v3.10.1 — Streamlined Push & Project Identity Protection (2026-12-27)
+- Unified Push confirmation with explicit sensitive-file and deletion consent.
+- Compact live timeline, active-step ripple, measured upload progress, verified success sheet/modal.
+- Multi-source identity detection and server guard for selected identity blobs. Preserve ZIP when switching repositories.
+- 564 Node tests passed; production build and live Vercel/iOS testing pending.
+
 ## v3.10.0 — Modern UI/UX & Brand Identity (2026-12-27)
 - Navy/Cyan UI; new Z/Git/ZIP brand and PWA icons.
 - Automatic shared Review sheet/modal, compact closed state, reopen without reanalysis.

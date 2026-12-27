@@ -7,11 +7,11 @@ const page=read('app/page.jsx');
 const css=read('app/styles/one-screen-v392.css');
 const layout=read('app/layout.jsx');
 
-test('v3.10.0 runtime, PWA cache, shell and final CSS layer match',()=>{
-  assert.equal(APP_VERSION,'3.10.0');
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
-  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.0/);
-  assert.match(page,/Zipverra · v3\.10\.0/);
+test('v3.10.1 runtime, PWA cache, shell and final CSS layer match',()=>{
+  assert.equal(APP_VERSION,'3.10.1');
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
+  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.1/);
+  assert.match(page,/Zipverra · v3\.10\.1/);
   assert.ok(layout.indexOf('smart-compact-v391.css') < layout.indexOf('one-screen-v392.css'));
 });
 
@@ -44,26 +44,26 @@ test('selected ZIP condenses into a summary while retaining a real user-activate
 test('Review uses one dock and exactly one Push invocation, with original readiness gate',()=>{
   assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1);
   assert.match(page,/className="z310-review-modal"/);
-  assert.match(page,/className="confirm-row zip396-sheet-consent"/);
+  assert.match(page,/className="zip396-sheet z311-unified-consent"/);
   assert.match(page,/disabled=\{!canSubmitPush\} aria-describedby="push-readiness-help" onClick=\{push\}/);
   assert.match(page,/const canSubmitPush = pushReadiness\.ready/);
-  assert.match(page,/<ReviewRiskCenter summary=\{riskSummary\}/);
+  assert.match(page,/className="zip396-sheet z311-unified-consent"/);
   assert.match(page,/requiresConsent && !sensitiveConsent/);
-  assert.match(page,/projectMismatchConfirmed/);
+  assert.match(page,/identity\?\.severity !== 'critical'/);
 });
 
 test('high-risk, sync, pending and busy states still block the consent and submit controls',()=>{
   for(const flag of [
     'busy || !selectedChanges.length',
     '(requiresConsent && !sensitiveConsent)',
-    "preview.identity?.severity === 'critical' && !projectMismatchConfirmed",
-    'riskSummary.pendingCount > 0',
+    "preview?.identity?.severity !== 'critical'",
+    'riskSummary.pendingCount === 0',
     'Boolean(pendingCommit || pendingPR)',
     'setSyncConfirmed(false)',
-    'setConfirmed(false)'
+    'setSensitiveConsent(false)'
   ]) assert.ok(page.includes(flag),flag);
-  assert.match(page,/onSecurityDecision=\{\(\) => \{ setRiskSheetOpen\(false\); setSecurityDialogOpen\(true\); \}\}/);
-  assert.match(page,/onSyncConsent=\{\(value\) => \{ setSyncConfirmed\(value\); setConfirmed\(false\); \}\}/);
+  assert.match(page,/checked=\{sensitiveConsent\}/);
+  assert.match(page,/checked=\{syncConfirmed\}/);
 });
 
 test('mobile Review is bounded with safe-area Push dock above five-tab navigation',()=>{

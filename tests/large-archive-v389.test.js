@@ -11,7 +11,7 @@ const MiB=1024*1024;
 const SH='a'.repeat(40);
 const encodeProof=(exp)=>Buffer.from(JSON.stringify({v:1,exp})).toString('base64url')+'.signature';
 
-test('v3.10.0 capacity profiles are explicit, bounded, and non-persistent',()=>{
+test('v3.10.1 capacity profiles are explicit, bounded, and non-persistent',()=>{
   assert.deepEqual(archiveCapacity('standard'),{zipBytes:120*MiB,unpackedBytes:240*MiB});
   assert.deepEqual(archiveCapacity('extended'),{zipBytes:200*MiB,unpackedBytes:400*MiB});
   assert.equal(LIMITS.zipBytes,120*MiB);
@@ -134,7 +134,7 @@ test('UI obtains bytes only when necessary; existing GitHub server safety is unc
   assert.match(page,/refreshExpiringAttestations/);
   assert.match(page,/Tiếp tục · 200 MiB/);
   assert.match(page,/setArchiveMode\(capacityMode\)/);
-  assert.match(page,/setConfirmed\(false\)/);
+  assert.match(page,/setSensitiveConsent\(false\)/);
   assert.match(source('lib/source-security-server.js'),/verifyBlobAttestation/);
   assert.match(source('app/api/github/commit/route.js'),/assertSecureCommitEntries/);
 });

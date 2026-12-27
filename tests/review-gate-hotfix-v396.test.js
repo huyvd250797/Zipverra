@@ -8,10 +8,10 @@ const read = file => readFileSync(new URL(`../${file}`, import.meta.url),'utf8')
 const page = read('app/page.jsx');
 const css = read('app/styles/review-gate-hotfix-v396.css');
 
-test('v3.10.0 version and latest styles are synchronized', () => {
-  assert.equal(APP_VERSION,'3.10.0');
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
-  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.0/);
+test('v3.10.1 version and latest styles are synchronized', () => {
+  assert.equal(APP_VERSION,'3.10.1');
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
+  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.1/);
   const layout=read('app/layout.jsx');
   assert.ok(layout.indexOf('zero-scroll-v395.css') < layout.indexOf('review-gate-hotfix-v396.css'));
 });
@@ -23,14 +23,14 @@ test('sticky middle navigation is deleted rather than repositioned', () => {
 test('shared Review gateway opens the only final Push confirmation on both viewports',()=>{
   assert.match(page,/className="z310-review-modal"/);
   assert.match(page,/onClick=\{openDecisionSheet\}/);
-  assert.match(page,/className="confirm-row zip396-sheet-consent"/);
-  assert.match(page,/if \(riskSummary\.pendingCount > 0\) \{ focusRiskCenter\(\); return; \}/);
+  assert.match(page,/className="zip396-sheet z311-unified-consent"/);
+  assert.match(page,/setReviewOpen\(false\);\s*setDecisionSheetOpen\(true\)/);
   assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1);
   assert.match(page,/disabled=\{!canSubmitPush\}/);
   assert.doesNotMatch(page,/className="zip396-desktop-only"|className="zip396-mobile-only"/);
 });
 test('confirmation sheet never offers Push for unacknowledged risk', () => {
-  assert.match(page,/riskSummary\.pendingCount > 0 \|\| !\['CONFIRM','READY'\]\.includes\(pushReadiness\.code\)/);
+  assert.match(page,/riskSummary\.pendingCount === 0/);
   assert.match(page,/className="zip396-sheet-push"|className="button primary full zip396-sheet-push"/);
   assert.match(page,/disabled=\{!canSubmitPush\}/);
   assert.match(page,/const canSubmitPush = pushReadiness\.ready/);
@@ -41,24 +41,24 @@ test('confirmation sheet never offers Push for unacknowledged risk', () => {
   assert.equal(readiness.ready && risky.pendingCount===0,false,'risk gate must still block');
 });
 test('all risk approvals stay independent and ephemeral', () => {
-  assert.match(page,/setProjectMismatchConfirmed\(value\); setConfirmed\(false\)/);
-  assert.match(page,/setSyncConfirmed\(value\); setConfirmed\(false\)/);
+  assert.match(page,/preview\?\.identity\?\.severity !== 'critical'/);
+  assert.match(page,/setSyncConfirmed\(e\.target\.checked\)/);
   assert.match(page,/setSensitiveConsent\(false\)/);
-  assert.match(page,/setRiskSheetOpen\(false\)/);
-  assert.match(page,/preview.identity\?\.severity === 'critical' && !projectMismatchConfirmed/);
-  assert.match(page,/onSecurityDecision=\{\(\) => \{ setRiskSheetOpen\(false\); setSecurityDialogOpen\(true\); \}\}/);
+  assert.match(page,/setDecisionSheetOpen\(false\)/);
+  assert.match(page,/preview\?\.identity\?\.severity !== 'critical'/);
+  assert.match(page,/checked=\{sensitiveConsent\}/);
 });
 test('mobile Review exposes a legible risk summary and full-height sheet', () => {
   assert.match(page,/className=\{`zip396-review-risk-banner/);
-  assert.match(page,/className="zip396-risk-sheet"/);
-  assert.match(page,/title="Đánh giá rủi ro"/);
+  assert.match(page,/className="z311-confirm-modal"/);
+  assert.match(page,/Xác nhận Commit & Push/);
   assert.match(css,/\.preview-panel>\.review-risk-center\{display:none!important\}/);
   assert.match(css,/\.zip396-risk-sheet \.review-risk-item-top\{display:grid;grid-template-columns:27px minmax\(0,1fr\)/);
   assert.match(css,/\.zip396-risk-sheet \.review-risk-state\{grid-column:2/);
 });
 test('changing project/file and verified writes clear the sheet state', () => {
-  assert.match(page,/const reset = \(\) => \{[\s\S]*?setDecisionSheetOpen\(false\); setRiskSheetOpen\(false\)/);
-  assert.match(page,/function finishVerified\(outcome\) \{[\s\S]*?setDecisionSheetOpen\(false\); setRiskSheetOpen\(false\)/);
+  assert.match(page,/const reset = \(\) => \{[\s\S]*?setDecisionSheetOpen\(false\)/);
+  assert.match(page,/function finishVerified\(outcome\) \{[\s\S]*?setDecisionSheetOpen\(false\)/);
   assert.match(page,/const openDecisionSheet = \(\) => \{[\s\S]*?setDecisionSheetOpen\(true\)/);
 });
 test('desktop Push and GitHub security APIs remain the same', () => {
@@ -67,5 +67,5 @@ test('desktop Push and GitHub security APIs remain the same', () => {
   assert.match(page,/requestOnce\('background-push\/start', commitPayload\)/);
   assert.match(page,/api\('preflight'/);
   assert.match(page,/api\('blob'/);
-  assert.match(page,/setConfirmed\(false\); setSyncConfirmed\(false\); setSensitiveConsent\(false\)/);
+  assert.match(page,/setSyncConfirmed\(false\);\s*setSensitiveConsent\(false\)/);
 });

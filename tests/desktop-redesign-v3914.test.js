@@ -7,11 +7,11 @@ const page=read('app/page.jsx');
 const css=read('app/styles/desktop-redesign-v3914.css');
 const layout=read('app/layout.jsx');
 
-test('v3.10.0 runtime, PWA, package and desktop stylesheet are aligned',()=>{
-  assert.equal(APP_VERSION,'3.10.0');
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
-  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.0/);
-  assert.match(page,/Zipverra · v3\.10\.0/);
+test('v3.10.1 runtime, PWA, package and desktop stylesheet are aligned',()=>{
+  assert.equal(APP_VERSION,'3.10.1');
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
+  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.1/);
+  assert.match(page,/Zipverra · v3\.10\.1/);
   assert.ok(layout.indexOf('desktop-focused-v3913.css') < layout.indexOf('desktop-redesign-v3914.css'));
 });
 test('desktop redesign is breakpoint-scoped and never changes mobile presentation rules',()=>{
@@ -46,14 +46,14 @@ test('Review is standalone desktop workspace: independent scrolling and separate
   assert.match(css,/\.side-column>\.preview-panel/);
   assert.match(css,/overflow-y:auto!important/);
   assert.match(css,/\.zip392-action-dock\{display:block!important;position:static!important/);
-  assert.match(page,/<ReviewRiskCenter summary=\{riskSummary\}/);
+  assert.match(page,/className="zip396-sheet z311-unified-consent"/);
   assert.match(page,/disabled=\{!canSubmitPush\}/);
 });
-test('critical warnings and final acknowledgement remain independent before any Push',()=>{
-  assert.match(page,/riskSummary\.pendingCount > 0/);
-  assert.match(page,/onSecurityDecision=\{\(\) => \{ setRiskSheetOpen\(false\); setSecurityDialogOpen\(true\); \}\}/);
-  assert.match(page,/onMismatchConsent=\{\(value\) => \{ setProjectMismatchConfirmed\(value\); setConfirmed\(false\); \}\}/);
-  assert.match(page,/onSyncConsent=\{\(value\) => \{ setSyncConfirmed\(value\); setConfirmed\(false\); \}\}/);
+test('security/sync consent and final action remain independent before any Push',()=>{
+  assert.match(page,/riskSummary\.pendingCount === 0/);
+  assert.match(page,/checked=\{sensitiveConsent\}/);
+  assert.match(page,/preview\?\.identity\?\.severity !== 'critical'/);
+  assert.match(page,/checked=\{syncConfirmed\}/);
   assert.match(page,/const canSubmitPush = pushReadiness\.ready/);
 });
 test('repo selection never reorders shortcuts, verified commits retain the existing ranking logic',()=>{
