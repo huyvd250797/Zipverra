@@ -7,11 +7,11 @@ const page=read('app/page.jsx');
 const css=read('app/styles/one-screen-v392.css');
 const layout=read('app/layout.jsx');
 
-test('v3.9.19 runtime, PWA cache, shell and final CSS layer match',()=>{
-  assert.equal(APP_VERSION,'3.9.19');
-  assert.equal(JSON.parse(read('package.json')).version,'3.9.19');
-  assert.match(read('public/sw.js'),/zipverra-public-v3\.9\.19/);
-  assert.match(page,/Zipverra · v3\.9\.19/);
+test('v3.10.0 runtime, PWA cache, shell and final CSS layer match',()=>{
+  assert.equal(APP_VERSION,'3.10.0');
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
+  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.0/);
+  assert.match(page,/Zipverra · v3\.10\.0/);
   assert.ok(layout.indexOf('smart-compact-v391.css') < layout.indexOf('one-screen-v392.css'));
 });
 
@@ -43,8 +43,8 @@ test('selected ZIP condenses into a summary while retaining a real user-activate
 
 test('Review uses one dock and exactly one Push invocation, with original readiness gate',()=>{
   assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1);
-  assert.match(page,/className="zip392-action-dock zip396-action-dock" data-mobile-view="home"/);
-  assert.match(page,/className="confirm-row zip392-dock-consent"/);
+  assert.match(page,/className="z310-review-modal"/);
+  assert.match(page,/className="confirm-row zip396-sheet-consent"/);
   assert.match(page,/disabled=\{!canSubmitPush\} aria-describedby="push-readiness-help" onClick=\{push\}/);
   assert.match(page,/const canSubmitPush = pushReadiness\.ready/);
   assert.match(page,/<ReviewRiskCenter summary=\{riskSummary\}/);
@@ -62,7 +62,7 @@ test('high-risk, sync, pending and busy states still block the consent and submi
     'setSyncConfirmed(false)',
     'setConfirmed(false)'
   ]) assert.ok(page.includes(flag),flag);
-  assert.match(page,/onSecurityDecision=\{\(\) => setSecurityDialogOpen\(true\)\}/);
+  assert.match(page,/onSecurityDecision=\{\(\) => \{ setRiskSheetOpen\(false\); setSecurityDialogOpen\(true\); \}\}/);
   assert.match(page,/onSyncConsent=\{\(value\) => \{ setSyncConfirmed\(value\); setConfirmed\(false\); \}\}/);
 });
 
@@ -85,11 +85,13 @@ test('desktop keeps independent Review scroll and a separate, visible action row
   assert.match(css,/@media \(min-width:761px\) and \(max-width:1099px\)/);
 });
 
-test('no forced scrollIntoView to Review after ZIP analysis',()=>{
-  const workflow=page.slice(page.indexOf('// Do not scroll the document'),page.indexOf('function goToDecision'));
-  assert.doesNotMatch(workflow,/scrollIntoView/);
-  assert.match(workflow,/previewRef\.current\?\.scrollTo\?\./);
-  assert.doesNotMatch(workflow,/window\.scrollTo/);
+test('opening Review does not force document scroll or reanalyze ZIP',()=>{
+  const source=read('app/page.jsx');
+  const start=source.indexOf('function goToReview()');
+  const workflow=source.slice(start,source.indexOf('function updateSelection',start));
+  assert.match(workflow,/setReviewOpen\(true\)/);
+  assert.doesNotMatch(workflow,/scrollIntoView|window\.scrollTo|analyze\(/);
+  assert.match(source,/onClose=\{\(\) => setReviewOpen\(false\)\}/);
 });
 
 test('Reduced Motion and virtual keyboard are respected; no blanket overflow hidden',()=>{

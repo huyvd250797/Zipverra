@@ -6,13 +6,13 @@ import { installViewportLayout } from '../lib/viewport-layout-client.js';
 import { APP_VERSION } from '../lib/pwa-reliability.js';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url),'utf8');
 
-test('v3.9.19 version synchronized across runtime, PWA and UI',()=>{
-  assert.equal(APP_VERSION,'3.9.19');
+test('v3.10.0 version synchronized across runtime, PWA and UI',()=>{
+  assert.equal(APP_VERSION,'3.10.0');
   assert.equal(JSON.parse(read('package.json')).version, APP_VERSION);
-  assert.match(read('public/sw.js'),/zipverra-public-v3\.9\.19/);
-  assert.match(read('app/page.jsx'),/Zipverra · v3\.9\.19/);
+  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.0/);
+  assert.match(read('app/page.jsx'),/Zipverra · v3\.10\.0/);
 });
-test('v3.9.19 visual stylesheet is imported after adaptive sheets',()=>{
+test('v3.10.0 visual stylesheet is imported after adaptive sheets',()=>{
   const s=read('app/layout.jsx');
   assert.ok(s.indexOf('adaptive-sheets-v394.css') < s.indexOf('zero-scroll-v395.css'));
   assert.ok(s.includes("import './styles/zero-scroll-v395.css'"));
@@ -67,11 +67,13 @@ test('layout observer is disposable and removes applied inline presentation stat
   assert.equal('keyboardOccluded' in dataset,false);
   assert.deepEqual(removed.sort(),['focusin','focusout']);
 });
-test('review no longer forces mobile page to jump when a ZIP is analyzed',()=>{
-  const page=read('app/page.jsx');
-  const relevant=page.slice(page.indexOf('const lastPositionedPreviewRef'),page.indexOf('function goToReview()'));
-  assert.doesNotMatch(relevant,/window\.scrollTo/);
-  assert.match(relevant,/lastPositionedPreviewRef\.current === preview/);
+test('opening Review does not force document scroll or reanalyze ZIP',()=>{
+  const source=read('app/page.jsx');
+  const start=source.indexOf('function goToReview()');
+  const workflow=source.slice(start,source.indexOf('function updateSelection',start));
+  assert.match(workflow,/setReviewOpen\(true\)/);
+  assert.doesNotMatch(workflow,/scrollIntoView|window\.scrollTo|analyze\(/);
+  assert.match(source,/onClose=\{\(\) => setReviewOpen\(false\)\}/);
 });
 test('review has a single Push trigger and retains the same readiness gate',()=>{
   const page=read('app/page.jsx');

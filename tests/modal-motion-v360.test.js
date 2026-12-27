@@ -11,20 +11,20 @@ const layout = read('app/layout.jsx');
 const safe = { hasPreview:true, selectedCount:20, critical:0, authenticated:true,
   online:true, busy:false, pending:false, confirmed:false, syncDeleteCount:0, syncConfirmed:false };
 
-test('v3.9.19 includes modal-motion override after all prior UI layers',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'3.9.19');
+test('v3.10.0 includes modal-motion override after all prior UI layers',()=>{
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
   assert.match(layout,/import '\.\/styles\/modal-motion-v360\.css'/);
   assert.ok(layout.indexOf('premium-workflow-v350.css') < layout.indexOf('modal-motion-v360.css'));
 });
-test('quick confirmation precedes file listing and diagnostic detail',()=>{
+test('review exposes summary and risk entry, with independent final confirmation',()=>{
   const overview=page.indexOf('<ReviewSummary selected=');
-  const risk=page.indexOf('<ReviewRiskCenter');
-  const confirm=page.indexOf('className="premium-review-confirm"');
+  const risk=page.indexOf('className={`zip396-review-risk-banner');
   const files=page.indexOf('className="premium-review-files"');
   const diagnostics=page.indexOf('className="premium-review-diagnostics"');
-  const dock=page.indexOf('className="zip392-action-dock zip396-action-dock"');
-  assert.ok(overview > 0 && overview < risk && risk < confirm && confirm < files && files < diagnostics && diagnostics < dock);
-  assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1, 'One Push handler only');
+  const decision=page.indexOf('className="zip396-sheet"');
+  assert.ok(overview>0 && overview<risk && risk<files && files<diagnostics && diagnostics<decision);
+  assert.match(page,/className="z310-review-footer"/);
+  assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1);
   assert.match(page, /\['SECURITY', 'SYNC', 'CONFIRM', 'READY'\]/);
   assert.match(page, /\{fileDetailsOpen && <>/);
 });

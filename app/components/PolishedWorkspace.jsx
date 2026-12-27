@@ -73,6 +73,7 @@ export const PushOutcome = memo(function PushOutcome({ result, onCopy }) {
     <div className="polish-outcome-copy">
       <span className="polish-kicker">GITHUB VERIFIED</span>
       <h3>{result.pr ? `Đã mở Pull Request #${result.pr.number}` : result.branchOnly ? 'Branch đã được Push' : 'Push thành công'}</h3>
+      {result.displayRepo && <p className="z310-outcome-target">{result.displayRepo}{result.displayBranch ? ` · ${result.displayBranch}` : ''}</p>}
       {(result.pr || result.branchOnly) && <p>{result.pr ? 'PR đã mở, chưa tự động Merge vào branch đích.' : 'Commit đã được xác minh trên branch riêng.'}</p>}
       {validSha && <div className="polish-outcome-sha"><code>{result.sha.slice(0,12)}</code><button type="button" onClick={() => onCopy(result.sha)} aria-label="Sao chép commit SHA">Copy SHA</button></div>}
       <div className="polish-outcome-actions">

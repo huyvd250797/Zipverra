@@ -8,11 +8,11 @@ const page=read('app/page.jsx');
 const actions=read('app/components/QuickActions.jsx');
 const risk=read('app/components/ReviewRiskCenter.jsx');
 
-test('v3.9.19 runtime, package, visible app version and PWA cache agree',()=>{
- assert.equal(APP_VERSION,'3.9.19');
+test('v3.10.0 runtime, package, visible app version and PWA cache agree',()=>{
+ assert.equal(APP_VERSION,'3.10.0');
  assert.equal(JSON.parse(read('package.json')).version,APP_VERSION);
- assert.match(read('public/sw.js'),/zipverra-public-v3\.9\.19/);
- assert.match(page,/Zipverra · v3\.9\.19/);
+ assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.0/);
+ assert.match(page,/Zipverra · v3\.10\.0/);
 });
 test('opening the application cannot automatically restore a repository',()=>{
  for(const needle of ['quickRestoreEnabled','autoRestoredAccountRef','lastAuthorizedRepo','QUICK_RESTORE_KEY','setQuickRestorePreference']) assert.ok(!page.includes(needle), needle);
@@ -65,11 +65,12 @@ test('minimal responsive layer follows previous theme styles without reducing re
  assert.match(css,/min-height:52px/);
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
-test('one mobile Push step and independent risk review remain intact',()=>{
- assert.match(page,/className="zip396-mobile-only"/);
- assert.match(page,/onClick=\{focusRiskCenter\}/);
- assert.match(page,/onClick=\{openDecisionSheet\}/);
- assert.match(page,/className="zip396-sheet-consent"|className="confirm-row zip396-sheet-consent"/);
- assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1);
- assert.equal((page.match(/onClick=\{\(\) => push\(\)\}/g)||[]).length,1);
+test('shared Review gateway opens the only final Push confirmation on both viewports',()=>{
+  assert.match(page,/className="z310-review-modal"/);
+  assert.match(page,/onClick=\{openDecisionSheet\}/);
+  assert.match(page,/className="confirm-row zip396-sheet-consent"/);
+  assert.match(page,/if \(riskSummary\.pendingCount > 0\) \{ focusRiskCenter\(\); return; \}/);
+  assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1);
+  assert.match(page,/disabled=\{!canSubmitPush\}/);
+  assert.doesNotMatch(page,/className="zip396-desktop-only"|className="zip396-mobile-only"/);
 });

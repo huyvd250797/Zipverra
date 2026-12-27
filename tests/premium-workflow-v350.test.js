@@ -6,8 +6,8 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 const page = read('app/page.jsx'), ui = read('app/components/ProfessionalUI.jsx');
 const styles = read('app/styles/premium-workflow-v350.css');
 
-test('v3.9.19 loads Premium Workflow last, preserving preceding visual layers',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'3.9.19');
+test('v3.10.0 loads Premium Workflow last, preserving preceding visual layers',()=>{
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
   const layout=read('app/layout.jsx');
   assert.match(layout,/premium-workflow-v350\.css/);
   assert.ok(layout.indexOf('mobile-layout-v340.css')<layout.indexOf('premium-workflow-v350.css'));
@@ -39,7 +39,7 @@ test('activity shows actual stage, never claims success for uncertain writes or 
   const unresolved=activityPresentation({phase:'UNCONFIRMED',busy:false,pendingCommit:{},progress:100});
   assert.equal(unresolved.tone,'warning');
 });
-test('large Review starts summarized, small Review opens files; security stays outside the fold',()=>{
+test('Review opens file list and independent security entry for all sizes',()=>{
   assert.equal(reviewDisclosureDefaultOpen(0),true);
   assert.equal(reviewDisclosureDefaultOpen(10),true);
   assert.equal(reviewDisclosureDefaultOpen(11),false);
@@ -47,12 +47,11 @@ test('large Review starts summarized, small Review opens files; security stays o
   assert.equal(reviewDisclosureDefaultOpen(-1),false);
   assert.match(page,/premium-review-files/);
   assert.match(page,/open=\{fileDetailsOpen\}/);
-  assert.match(page,/setFileDetailsOpen\(reviewDisclosureDefaultOpen\(changes\.length\)\)/);
-  const riskAt=page.indexOf('<ReviewRiskCenter');
-  const confirmAt=page.indexOf('className="premium-review-confirm"');
+  assert.match(page,/setFileDetailsOpen\(true\);\s*setReviewOpen\(true\)/);
+  const riskAt=page.indexOf('className={`zip396-review-risk-banner');
   const filesAt=page.indexOf('className="premium-review-files"');
   const securityAt=page.indexOf('className={`security-review');
-  assert.ok(riskAt>0 && confirmAt>riskAt && filesAt>confirmAt && securityAt>filesAt);
+  assert.ok(riskAt>0 && filesAt>riskAt && securityAt>filesAt);
   assert.equal(page.includes('className="project-mismatch-alert"'), false);
   assert.equal(page.includes('className="security-consent-card"'), false);
   assert.match(page,/\(requiresConsent && !sensitiveConsent\)/);
@@ -62,9 +61,9 @@ test('large Review starts summarized, small Review opens files; security stays o
 test('only user action sends Push and Review auto-scroll does not automatically commit',()=>{
   assert.match(page,/onClick=\{push\}/);
   assert.match(page,/requestOnce\('background-push\/start', commitPayload\)/);
-  assert.match(page,/if \(!preview \|\| activeTab !== 'home'/);
+  assert.match(page,/if \(!preview \|\| busy \|\| backgroundJob/);
   assert.match(page,/window\.requestAnimationFrame/);
-  assert.match(page,/previewRef\.current\?\.scrollTo/);
+  assert.match(page,/setReviewOpen\(true\)/);
   assert.match(page,/onClick=\{goToReview\}/);
 });
 test('Mobile confirmation is reachable, scroll area stable, animation respects reduced motion',()=>{

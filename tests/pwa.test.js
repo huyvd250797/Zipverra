@@ -39,7 +39,7 @@ test('splash displays on first HTML paint and has a network failsafe', () => {
   assert.match(splash, /<div className=\{`app-splash/);
   assert.match(splash, /setMinimumElapsed\(true\), 180/);
   assert.match(splash, /setTimedOut\(true\), 1800/);
-  assert.match(splash, /Push to GitHub from Mobile/);
+  assert.match(splash, /GITHUB WORKSPACE/);
 });
 
 test('Upload replaces the Repos launchpad while preserving ZIP push', () => {
@@ -66,12 +66,13 @@ test('standalone iPhone layout offsets header from status bar and protects botto
   assert.match(style, /min-height:\s*100dvh/);
 });
 
-test('mobile preview is full-width and centered at screen sizes up to 550px', () => {
-  const page = source('app/page.jsx');
-  const style = source('app/globals.css');
-  assert.match(page, /centerOnMobile\s*\/?>/);
-  assert.match(page, /step-heading--mobile-center/);
-  assert.match(style, /\.step-heading--mobile-center\s*\{\s*flex-direction:\s*column;/);
-  assert.match(style, /\.preview-panel\s+\.stat-grid\s*\{\s*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
-  assert.match(style, /\.form-column\s*>\s*\.panel,\s*\.side-column\s*>\s*\.panel/);
+test('mobile Review is a full-width bottom sheet; desktop uses centered large modal',()=>{
+  const page=source('app/page.jsx');
+  const style=source('app/styles/modern-brand-v3100.css');
+  assert.match(page,/className="z310-review-modal"/);
+  assert.match(style,/@media\(max-width:760px\)/);
+  assert.match(style,/inset:auto 0 var\(--zip-keyboard-inset\) 0!important/);
+  assert.match(style,/width:100%!important/);
+  assert.match(style,/width:min\(1000px,calc\(100vw - 48px\)\)/);
+  assert.match(style,/env\(safe-area-inset-bottom,0px\)/);
 });

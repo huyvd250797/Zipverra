@@ -7,15 +7,15 @@ const modal = read('app/components/ModalSheet.jsx');
 const page = read('app/page.jsx');
 const root = read('app/layout.jsx');
 
-test('v3.9.19 app, sw, cache and motion CSS are release-aligned',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'3.9.19');
-  assert.match(read('lib/pwa-reliability.js'), /APP_VERSION = '3\.9\.19'/);
-  assert.match(read('public/sw.js'), /zipverra-public-v3\.9\.19/);
+test('v3.10.0 app, sw, cache and motion CSS are release-aligned',()=>{
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
+  assert.match(read('lib/pwa-reliability.js'), /APP_VERSION = '3\.10\.0'/);
+  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.0/);
   assert.ok(root.indexOf('accessibility-visual-qa-v387.css') < root.indexOf('smooth-motion-v388.css'));
 });
 test('native modal preserves content during prop-driven close and delays physical close',()=>{
   assert.match(modal, /lastContentsRef\.current/);
-  assert.match(modal, /const rendered = open \? \{ title, children \} : lastContentsRef\.current/);
+  assert.match(modal, /const rendered = open \? \{ title, children, footer \} : lastContentsRef\.current/);
   assert.match(modal, /else if \(dialogRef\.current\?\.open\) startExitRef\.current\?\.\(false\)/);
   assert.match(modal, /closeTimerRef\.current = window\.setTimeout\(\(\) => closeNow\(notify\), duration\)/);
   assert.match(modal, /if \(dialog\.open\) dialog\.close\(\)/);

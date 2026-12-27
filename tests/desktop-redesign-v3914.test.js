@@ -7,11 +7,11 @@ const page=read('app/page.jsx');
 const css=read('app/styles/desktop-redesign-v3914.css');
 const layout=read('app/layout.jsx');
 
-test('v3.9.19 runtime, PWA, package and desktop stylesheet are aligned',()=>{
-  assert.equal(APP_VERSION,'3.9.19');
-  assert.equal(JSON.parse(read('package.json')).version,'3.9.19');
-  assert.match(read('public/sw.js'),/zipverra-public-v3\.9\.19/);
-  assert.match(page,/Zipverra · v3\.9\.19/);
+test('v3.10.0 runtime, PWA, package and desktop stylesheet are aligned',()=>{
+  assert.equal(APP_VERSION,'3.10.0');
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
+  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.0/);
+  assert.match(page,/Zipverra · v3\.10\.0/);
   assert.ok(layout.indexOf('desktop-focused-v3913.css') < layout.indexOf('desktop-redesign-v3914.css'));
 });
 test('desktop redesign is breakpoint-scoped and never changes mobile presentation rules',()=>{
@@ -51,7 +51,7 @@ test('Review is standalone desktop workspace: independent scrolling and separate
 });
 test('critical warnings and final acknowledgement remain independent before any Push',()=>{
   assert.match(page,/riskSummary\.pendingCount > 0/);
-  assert.match(page,/onSecurityDecision=\{\(\) => setSecurityDialogOpen\(true\)\}/);
+  assert.match(page,/onSecurityDecision=\{\(\) => \{ setRiskSheetOpen\(false\); setSecurityDialogOpen\(true\); \}\}/);
   assert.match(page,/onMismatchConsent=\{\(value\) => \{ setProjectMismatchConfirmed\(value\); setConfirmed\(false\); \}\}/);
   assert.match(page,/onSyncConsent=\{\(value\) => \{ setSyncConfirmed\(value\); setConfirmed\(false\); \}\}/);
   assert.match(page,/const canSubmitPush = pushReadiness\.ready/);

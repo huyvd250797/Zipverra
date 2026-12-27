@@ -1,14 +1,20 @@
-# Zipverra Pro v3.9.19 — Vercel Blob OIDC Compatibility Fix
+# Zipverra Pro v3.10.0 — Modern UI/UX & Brand Identity
+
+**Bản hiện tại:** [RELEASE_V3100.md](RELEASE_V3100.md) · [QA_CHECKLIST_V3100.md](QA_CHECKLIST_V3100.md).
+
+Giao diện Navy/Cyan, logo mới, Review bottom sheet/mobile và large modal/desktop. Giữ nguyên API và OIDC của v3.9.19. Cần kiểm thử Preview trước khi dùng production.
+
+## Các phiên bản trước
 
 **v3.9.19:** Hỗ trợ Private Vercel Blob qua OIDC (`BLOB_STORE_ID` và `BLOB_WEBHOOK_PUBLIC_KEY`) hoặc token cũ (`BLOB_READ_WRITE_TOKEN`). Với OIDC, upload trực tiếp dùng Presigned URL, không cần token cố định. Giữ nguyên quy trình Push v3.9.18. Xem [RELEASE_V3919.md](RELEASE_V3919.md).
 
 **v3.9.18:** Sau khi tất cả Git blobs được upload và server đã nhận job, Commit/Verify/PR chạy bằng Vercel Workflow (không phụ thuộc iPhone mở). Người dùng phải giữ PWA mở *đến khi* Activity xác nhận server đã nhận job. Ghi nhận job an toàn theo tài khoản GitHub và khôi phục kết quả khi mở lại. Bổ sung `workflow` v5; hướng dẫn: [RELEASE_V3918.md](./RELEASE_V3918.md).
 
-**Bản hiện tại:** [RELEASE_V3919.md](RELEASE_V3919.md) · **Checklist:** [QA_CHECKLIST_V3919.md](QA_CHECKLIST_V3919.md) · **Baseline:** [RELEASE_V3918.md](RELEASE_V3918.md).
+**Bản nền:** [RELEASE_V3919.md](RELEASE_V3919.md) · **Checklist:** [QA_CHECKLIST_V3919.md](QA_CHECKLIST_V3919.md) · **Baseline:** [RELEASE_V3918.md](RELEASE_V3918.md).
 
-**Giới hạn:** 120/200 MiB ZIP, tối đa 20 MiB/file. File lớn hơn 3 MB yêu cầu kết nối **Private Vercel Blob** (xem release notes); file <=3 MB không cần cấu hình thêm. Trên PC, tiến trình phân tích/Push hiển thị trạng thái và % ngay trong workspace. Giao diện mobile giữ nguyên.
+**Giới hạn:** 120/200 MiB ZIP, tối đa 20 MiB/file. File lớn hơn 3 MB yêu cầu kết nối **Private Vercel Blob** (xem release notes); file <=3 MB không cần cấu hình thêm. Trên PC, tiến trình phân tích/Push hiển thị trạng thái và % ngay trong workspace. Giao diện mobile được làm mới ở v3.10.0.
 
-**Triển khai:** Push nội dung gói ZIP v3.9.19 lên root repository, cài `@vercel/blob` bằng `npm install`, kiểm tra `npm test` và `npm run build` trên Vercel Preview. Chưa coi là Production Stable trước khi kiểm thử GitHub/Vercel Blob thực tế.
+**Triển khai:** Push nội dung gói ZIP v3.10.0 lên root repository, cài `@vercel/blob` bằng `npm install`, kiểm tra `npm test` và `npm run build` trên Vercel Preview. Chưa coi là Production Stable trước khi kiểm thử GitHub/Vercel Blob thực tế.
 
 **v3.9.17:** Kiểm tra Central Directory/CRC đúng chuẩn cho file 0 byte, loại hai lớp wrapper khi xác định chắc chắn source root, thông báo lỗi theo file, hiển thị số file đã xác nhận; thiết kế lại riêng Upload PC (kéo thả ZIP, không còn khoảng trống lớn), hiển thị repo trong Activity và ẩn thanh progress trùng lặp tại Activity.
 

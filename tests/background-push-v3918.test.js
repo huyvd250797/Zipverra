@@ -70,7 +70,7 @@ test('UI only claims background execution after staging upload and server acknow
  assert.match(ui,/requestOnce\('background-push\/status'/);
  assert.match(ui,/document\.addEventListener\('visibilitychange',onVisible\)/);
  assert.match(ui,/Không Push lại khi job đang chạy/);
- assert.match(ui,/Cần giữ ứng dụng mở khi tải file lên GitHub/);
+ assert.match(ui,/Giữ app mở đến khi server nhận tác vụ/);
  assert.match(ui,/validJournal\(stored\.journal\)/);
  assert.match(ui,/if \(backgroundJob \|\| \(!busy && !workspaceDirty\)\) return/);
 });

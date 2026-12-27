@@ -10,10 +10,11 @@ const ui=source('app/components/ReviewRiskCenter.jsx');
 const critical={report:{critical:1,warning:2,info:1},requiresConsent:true,
   identity:{severity:'critical',common:1,differentNames:true},mode:'sync',deleteCount:15};
 
-test('v3.9.19 registers one unified Review risk surface ahead of Commit and diagnostics',()=>{
-  assert.equal(JSON.parse(source('package.json')).version,'3.9.19');
+test('v3.10.0 registers one unified Review risk surface ahead of Commit and diagnostics',()=>{
+  assert.equal(JSON.parse(source('package.json')).version,'3.10.0');
   assert.match(source('app/layout.jsx'),/review-risk-v385\.css/);
-  const risk=page.indexOf('<ReviewRiskCenter'),decision=page.indexOf('className="premium-review-confirm"'),files=page.indexOf('className="premium-review-files"');
+  const risk=page.indexOf('className={`zip396-review-risk-banner'),decision=page.indexOf('className="premium-review-confirm"'),files=page.indexOf('className="premium-review-files"');
+  assert.equal((page.match(/<ReviewRiskCenter/g)||[]).length,1);
   assert.ok(risk>0&&risk<decision&&decision<files);
   for(const old of ['<ReviewRiskSnapshot','className="project-mismatch-alert"','className="security-consent-card"','className="warning-banner"'])assert.equal(page.includes(old),false,old);
 });
@@ -71,7 +72,7 @@ test('selected file change resets all previous approvals and confirmation',()=>{
 });
 test('diagnostics start collapsed but remain accessible by button; secrets are not shown in Risk Center',()=>{
  assert.match(page,/defaultOpen=\{false\} key=\{`\$\{preview\.remote\.head\}-diagnostics`\}/);
- assert.match(page,/onShowDetails=\{showReviewDiagnostics\}/);
+ assert.match(page,/onShowDetails=\{\(\) => \{ setRiskSheetOpen\(false\); setReviewOpen\(true\); window.setTimeout\(showReviewDiagnostics, 280\); \}\}/);
  assert.match(ui,/onShowDetails/);
  assert.doesNotMatch(ui,/finding\.value|finding\.content|f\.secret|data\.content/);
 });

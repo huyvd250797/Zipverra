@@ -1,3 +1,9 @@
+## v3.10.0 — Modern UI/UX & Brand Identity (2026-12-27)
+- Navy/Cyan UI; new Z/Git/ZIP brand and PWA icons.
+- Automatic shared Review sheet/modal, compact closed state, reopen without reanalysis.
+- Preserve risk gates, OIDC and backend. Improve operation status and verified outcome display.
+- 546 Node checks passed; production build/live test pending due npm DNS failure.
+
 ## v3.9.19 — Vercel Blob OIDC Compatibility Fix (2026-12-04)
 - Baseline v3.9.18; không khôi phục các phiên bản đã rollback.
 - SDK @vercel/blob 2.9.0; ưu tiên OIDC và hỗ trợ token cũ.

@@ -28,8 +28,8 @@ export default function SplashScreen({ loading }) {
         <div className="app-splash__logo">
           <img src="/icon.svg" width="84" height="84" alt="" />
         </div>
-        <div className="app-splash__name">Zip<span>verra</span></div>
-        <p className="app-splash__tagline">Push to GitHub from Mobile</p>
+        <div className="app-splash__name">Zipverra <span>Pro</span></div>
+        <p className="app-splash__tagline">GITHUB WORKSPACE</p>
         <div className="app-splash__loader" aria-hidden="true" />
         <p className="app-splash__status">Đang chuẩn bị không gian làm việc...</p>
       </div>

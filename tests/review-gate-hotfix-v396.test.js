@@ -8,26 +8,26 @@ const read = file => readFileSync(new URL(`../${file}`, import.meta.url),'utf8')
 const page = read('app/page.jsx');
 const css = read('app/styles/review-gate-hotfix-v396.css');
 
-test('v3.9.19 version and latest styles are synchronized', () => {
-  assert.equal(APP_VERSION,'3.9.19');
-  assert.equal(JSON.parse(read('package.json')).version,'3.9.19');
-  assert.match(read('public/sw.js'),/zipverra-public-v3\.9\.19/);
+test('v3.10.0 version and latest styles are synchronized', () => {
+  assert.equal(APP_VERSION,'3.10.0');
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.0');
+  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.0/);
   const layout=read('app/layout.jsx');
   assert.ok(layout.indexOf('zero-scroll-v395.css') < layout.indexOf('review-gate-hotfix-v396.css'));
 });
 test('sticky middle navigation is deleted rather than repositioned', () => {
   assert.doesNotMatch(page, /className="review-return-bar"/);
   assert.match(css,/\.review-return-bar\{position:static!important/);
-  assert.match(page,/className="review-return-bottom"/);
+  assert.match(page,/className="z310-review-footer"/);
 });
-test('mobile never renders direct Push inside the always-visible dock', () => {
-  assert.match(page,/className="zip396-mobile-only"/);
-  assert.match(page,/className="zip396-desktop-only"/);
-  assert.match(css,/\.zip396-desktop-only\{display:none!important\}/);
-  assert.match(css,/\.zip396-mobile-only\{display:grid/);
+test('shared Review gateway opens the only final Push confirmation on both viewports',()=>{
+  assert.match(page,/className="z310-review-modal"/);
   assert.match(page,/onClick=\{openDecisionSheet\}/);
-  assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1,'only desktop dock uses direct Push');
-  assert.equal((page.match(/onClick=\{\(\) => push\(\)\}/g)||[]).length,1,'only final sheet has mobile Push');
+  assert.match(page,/className="confirm-row zip396-sheet-consent"/);
+  assert.match(page,/if \(riskSummary\.pendingCount > 0\) \{ focusRiskCenter\(\); return; \}/);
+  assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1);
+  assert.match(page,/disabled=\{!canSubmitPush\}/);
+  assert.doesNotMatch(page,/className="zip396-desktop-only"|className="zip396-mobile-only"/);
 });
 test('confirmation sheet never offers Push for unacknowledged risk', () => {
   assert.match(page,/riskSummary\.pendingCount > 0 \|\| !\['CONFIRM','READY'\]\.includes\(pushReadiness\.code\)/);
@@ -45,7 +45,7 @@ test('all risk approvals stay independent and ephemeral', () => {
   assert.match(page,/setSyncConfirmed\(value\); setConfirmed\(false\)/);
   assert.match(page,/setSensitiveConsent\(false\)/);
   assert.match(page,/setRiskSheetOpen\(false\)/);
-  assert.match(page,/identity\.severity === 'critical' && !sensitiveWarning && isMobileViewport\(\)/);
+  assert.match(page,/preview.identity\?\.severity === 'critical' && !projectMismatchConfirmed/);
   assert.match(page,/onSecurityDecision=\{\(\) => \{ setRiskSheetOpen\(false\); setSecurityDialogOpen\(true\); \}\}/);
 });
 test('mobile Review exposes a legible risk summary and full-height sheet', () => {
@@ -59,10 +59,10 @@ test('mobile Review exposes a legible risk summary and full-height sheet', () =>
 test('changing project/file and verified writes clear the sheet state', () => {
   assert.match(page,/const reset = \(\) => \{[\s\S]*?setDecisionSheetOpen\(false\); setRiskSheetOpen\(false\)/);
   assert.match(page,/function finishVerified\(outcome\) \{[\s\S]*?setDecisionSheetOpen\(false\); setRiskSheetOpen\(false\)/);
-  assert.match(page,/function goToDecision\(\) \{[\s\S]*?if \(isMobileViewport\(\)\) \{ setDecisionSheetOpen\(true\); return; \}/);
+  assert.match(page,/const openDecisionSheet = \(\) => \{[\s\S]*?setDecisionSheetOpen\(true\)/);
 });
 test('desktop Push and GitHub security APIs remain the same', () => {
-  assert.match(page,/className="zip396-desktop-only"/);
+  assert.match(page,/className="z310-review-modal"/);
   assert.match(page,/onClick=\{push\}/);
   assert.match(page,/requestOnce\('background-push\/start', commitPayload\)/);
   assert.match(page,/api\('preflight'/);

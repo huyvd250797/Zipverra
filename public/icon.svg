@@ -1,6 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#56e4b7"/><stop offset="1" stop-color="#36b5dc"/></linearGradient></defs>
-  <rect width="128" height="128" rx="30" fill="#0e2030"/>
-  <rect x="19" y="25" width="90" height="78" rx="17" fill="none" stroke="url(#g)" stroke-width="8"/>
-  <path d="M43 49h42L43 81h42" fill="none" stroke="url(#g)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zipverra Pro">
+ <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102d5a"/><stop offset=".5" stop-color="#06121f"/><stop offset="1" stop-color="#0a2862"/></linearGradient>
+  <linearGradient id="z" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#64eeff"/><stop offset=".47" stop-color="#00c8f5"/><stop offset="1" stop-color="#1766ed"/></linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35e9ff"/><stop offset="1" stop-color="#1766ed"/></linearGradient>
+ </defs>
+ <rect x="7" y="7" width="498" height="498" rx="112" fill="url(#bg)" stroke="url(#edge)" stroke-width="9"/>
+ <path d="M119 124 Q137 104 159 104 H327 Q357 104 345 135 L171 342 H321 L283 391 H137 Q98 391 101 350 Q101 333 117 315 L277 153 H119 Q100 153 119 124Z" fill="url(#z)"/>
+ <path d="M122 125 Q138 109 157 109H329Q341 109 344 119H159Q143 119 122 136Z" fill="#9bf4ff" opacity=".62"/>
+ <g fill="none" stroke="#41e6ff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M372 104v56q0 28-26 49m26-49q20 8 42-12"/><circle cx="372" cy="91" r="15" fill="#0b2944"/><circle cx="425" cy="139" r="14" fill="#0b2944"/><circle cx="335" cy="218" r="14" fill="#0b2944"/></g>
+ <rect x="254" y="242" width="156" height="102" rx="16" fill="#145cc3" stroke="#41cfff" stroke-width="4"/>
+ <g fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="m300 272-22 20 22 20m64-40 22 20-22 20m-20-49-22 59"/></g>
+ <g fill="none" stroke="#d8f5ff" stroke-width="8" stroke-linejoin="round"><rect x="378" y="331" width="26" height="32" rx="9"/><path d="M384 360h14l8 40q2 13-10 13h-12q-12 0-10-13Z"/><path d="M383 397h14"/></g>
 </svg>

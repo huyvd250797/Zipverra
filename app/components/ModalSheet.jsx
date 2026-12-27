@@ -12,7 +12,7 @@ import { UiIconButton } from './UnifiedUI.jsx';
  * selection, confirmation, app navigation). The last contents stay rendered
  * during that exit so a dialog never fades out as an empty rectangle.
  */
-export default function ModalSheet({ open, onClose, title, children, variant = 'sheet' }) {
+export default function ModalSheet({ open, onClose, title, children, variant = 'sheet', className = '', footer = null }) {
   const dialogRef = useRef(null);
   const titleId = useId();
   const [exiting, setExiting] = useState(false);
@@ -26,9 +26,9 @@ export default function ModalSheet({ open, onClose, title, children, variant = '
   const [snapping, setSnapping] = useState(false);
   const snapTimerRef = useRef(null);
   const snapFrameRef = useRef(null);
-  const lastContentsRef = useRef({ title, children });
+  const lastContentsRef = useRef({ title, children, footer });
   callbackRef.current = onClose;
-  if (open) lastContentsRef.current = { title, children };
+  if (open) lastContentsRef.current = { title, children, footer };
 
   const requestClose = () => startExitRef.current?.(true);
   const onGripPointerDown = event => {
@@ -229,8 +229,8 @@ export default function ModalSheet({ open, onClose, title, children, variant = '
     else if (dialogRef.current?.open) startExitRef.current?.(false);
   }, [open]);
 
-  const rendered = open ? { title, children } : lastContentsRef.current;
-  return <dialog ref={dialogRef} className={`zip-modal zip-modal--${variant}${exiting ? ' zip-modal--exiting' : ''}${dragging ? ' zip394-dragging' : ''}${snapping ? ' zip394-snapping' : ''}`} aria-labelledby={titleId}
+  const rendered = open ? { title, children, footer } : lastContentsRef.current;
+  return <dialog ref={dialogRef} className={`zip-modal zip-modal--${variant}${className ? ` ${className}` : ''}${exiting ? ' zip-modal--exiting' : ''}${dragging ? ' zip394-dragging' : ''}${snapping ? ' zip394-snapping' : ''}`} aria-labelledby={titleId}
     onClick={event => { if (event.target === event.currentTarget) requestClose(); }}>
     <div className="zip-modal-panel">
       {['sheet','picker','diff'].includes(variant) && <div className="zip394-sheet-grip-zone"
@@ -243,6 +243,7 @@ export default function ModalSheet({ open, onClose, title, children, variant = '
         <UiIconButton className="zip-modal-close" onClick={requestClose} label={`Đóng ${rendered.title}`} aria-label={`Đóng ${rendered.title}`}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></UiIconButton>
       </header>
       <div className="zip-modal-scroll" data-modal-scroll-region>{rendered.children}</div>
+      {rendered.footer && <div className="z310-modal-footer">{rendered.footer}</div>}
     </div>
   </dialog>;
 }

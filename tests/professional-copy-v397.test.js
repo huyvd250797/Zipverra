@@ -8,13 +8,13 @@ const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'
 const page = read('app/page.jsx');
 const css = read('app/styles/professional-copy-v397.css');
 
-test('v3.9.19 package, PWA and final stylesheet match', () => {
-  assert.equal(APP_VERSION, '3.9.19');
-  assert.equal(JSON.parse(read('package.json')).version, '3.9.19');
-  assert.match(read('public/sw.js'), /zipverra-public-v3\.9\.19/);
+test('v3.10.0 package, PWA and final stylesheet match', () => {
+  assert.equal(APP_VERSION, '3.10.0');
+  assert.equal(JSON.parse(read('package.json')).version, '3.10.0');
+  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.0/);
   const layout=read('app/layout.jsx');
   assert.ok(layout.indexOf('review-gate-hotfix-v396.css') < layout.indexOf('professional-copy-v397.css'));
-  assert.match(page, /Zipverra · v3\.9\.19/);
+  assert.match(page, /Zipverra · v3\.10\.0/);
 });
 test('Review keeps compact titles and removes redundant paragraphs', () => {
   assert.match(page, /<strong>File thay đổi<\/strong>/);
@@ -48,13 +48,14 @@ test('no review confirmation or commit safety gate was relaxed', () => {
   assert.match(page,/requestOnce\('background-push\/start', commitPayload\)/);
   assert.match(page,/riskSummary\.pendingCount > 0 \|\| !\['CONFIRM','READY'\]\.includes\(pushReadiness\.code\)/);
 });
-test('mobile dock remains a gateway, never exposes direct Push', () => {
-  assert.match(page,/className="zip396-mobile-only"/);
+test('shared Review gateway opens the only final Push confirmation on both viewports',()=>{
+  assert.match(page,/className="z310-review-modal"/);
   assert.match(page,/onClick=\{openDecisionSheet\}/);
-  assert.match(page,/className="zip396-desktop-only"/);
+  assert.match(page,/className="confirm-row zip396-sheet-consent"/);
+  assert.match(page,/if \(riskSummary\.pendingCount > 0\) \{ focusRiskCenter\(\); return; \}/);
   assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1);
-  assert.equal((page.match(/onClick=\{\(\) => push\(\)\}/g)||[]).length,1);
-  assert.match(css,/\.zip396-sheet-push/);
+  assert.match(page,/disabled=\{!canSubmitPush\}/);
+  assert.doesNotMatch(page,/className="zip396-desktop-only"|className="zip396-mobile-only"/);
 });
 test('visual hierarchy scales copy without microtype or disabled focus', () => {
   assert.match(css,/\.zip396-review-risk-banner-text strong\{font-size:15px/);

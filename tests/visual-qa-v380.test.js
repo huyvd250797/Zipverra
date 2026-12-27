@@ -8,11 +8,11 @@ const page = read('app/page.jsx');
 const css = read('app/styles/visual-qa-v380.css');
 const layout = read('app/layout.jsx');
 
-test('v3.9.19 consistent runtime, service worker cache, footer and stylesheet order',()=>{
-  assert.equal(JSON.parse(read('package.json')).version, '3.9.19');
-  assert.match(read('lib/pwa-reliability.js'), /APP_VERSION = '3\.9\.19'/);
-  assert.match(read('public/sw.js'), /zipverra-public-v3\.9\.19/);
-  assert.match(page, /Zipverra · v3\.9\.19/);
+test('v3.10.0 consistent runtime, service worker cache, footer and stylesheet order',()=>{
+  assert.equal(JSON.parse(read('package.json')).version, '3.10.0');
+  assert.match(read('lib/pwa-reliability.js'), /APP_VERSION = '3\.10\.0'/);
+  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.0/);
+  assert.match(page, /Zipverra · v3\.10\.0/);
   assert.ok(layout.indexOf('modal-motion-v360.css') < layout.indexOf('visual-qa-v380.css'));
 });
 
@@ -25,16 +25,14 @@ test('large file review stays bounded with keyboard scrolling and no page-height
   assert.equal(reviewDisclosureDefaultOpen(10), true);
 });
 
-test('return actions use gated original consent instead of duplicating commit controls',()=>{
-  assert.match(page, /function goToDecision\(\)/);
-  assert.match(page, /setFileDetailsOpen\(false\)/);
-  assert.match(page, /decisionRef\.current/);
-  assert.match(page, /decision\.focus\(\{ preventScroll: true \}\)/);
-  assert.doesNotMatch(page, /className="review-return-bar"/);
-  assert.match(page, /className="review-return-bottom"/);
+test('Review footer opens confirmation, never a second commit control',()=>{
+  assert.match(page,/const openDecisionSheet = \(\) =>/);
+  assert.match(page,/if \(riskSummary\.pendingCount > 0\) \{ focusRiskCenter\(\); return; \}/);
+  assert.doesNotMatch(page,/className="review-return-bar"/);
+  assert.match(page,/className="z310-review-footer"/);
   assert.equal((page.match(/onClick=\{push\}/g)||[]).length,1);
-  assert.match(page, /disabled=\{!canSubmitPush\}/);
-  assert.match(page, /ref=\{decisionRef\} tabIndex=\{-1\}/);
+  assert.match(page,/disabled=\{!canSubmitPush\}/);
+  assert.match(page,/className="confirm-row zip396-sheet-consent"/);
 });
 
 test('changing selection always invalidates both confirmations and blocks unsafe actions',()=>{
