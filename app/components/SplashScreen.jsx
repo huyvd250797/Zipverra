@@ -26,7 +26,7 @@ export default function SplashScreen({ loading }) {
       <div className="app-splash__glow" />
       <div className="app-splash__content">
         <div className="app-splash__logo">
-          <img src="/icon.svg" width="84" height="84" alt="" />
+          <img src="/brand-v3102/icon.svg" width="84" height="84" alt="" />
         </div>
         <div className="app-splash__name">Zipverra <span>Pro</span></div>
         <p className="app-splash__tagline">GITHUB WORKSPACE</p>

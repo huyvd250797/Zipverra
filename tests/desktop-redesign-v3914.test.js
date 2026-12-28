@@ -7,11 +7,11 @@ const page=read('app/page.jsx');
 const css=read('app/styles/desktop-redesign-v3914.css');
 const layout=read('app/layout.jsx');
 
-test('v3.10.1 runtime, PWA, package and desktop stylesheet are aligned',()=>{
-  assert.equal(APP_VERSION,'3.10.1');
-  assert.equal(JSON.parse(read('package.json')).version,'3.10.1');
-  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.1/);
-  assert.match(page,/Zipverra · v3\.10\.1/);
+test('v3.10.2 runtime, PWA, package and desktop stylesheet are aligned',()=>{
+  assert.equal(APP_VERSION,'3.10.2');
+  assert.equal(JSON.parse(read('package.json')).version,'3.10.2');
+  assert.match(read('public/sw.js'),/zipverra-public-v3\.10\.2/);
+  assert.match(page,/Zipverra · v3\.10\.2/);
   assert.ok(layout.indexOf('desktop-focused-v3913.css') < layout.indexOf('desktop-redesign-v3914.css'));
 });
 test('desktop redesign is breakpoint-scoped and never changes mobile presentation rules',()=>{

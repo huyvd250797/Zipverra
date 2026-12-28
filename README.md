@@ -1,3 +1,20 @@
+# Zipverra Pro v3.10.2 — Desktop UI/UX & Brand Parity
+
+**Phiên bản hiện tại:** [RELEASE_V3102.md](RELEASE_V3102.md) · [ROADMAP.md](ROADMAP.md).
+Nâng cấp giao diện desktop Navy/Cyan, đồng bộ logo mới với mobile, sửa xung đột CSS desktop cũ và giữ nguyên các cổng bảo mật Push V3.10.1.
+
+## Cập nhật từ V3.10.1
+
+1. Giải nén ZIP, sử dụng nội dung thư mục gốc source để cập nhật đúng repository Zipverra. Giữ các biến môi trường GitHub/Vercel Blob hiện tại, không cần migration mới.
+2. Node.js >=20.9.0; trong thư mục chứa package.json chạy `npm ci`, `npm test`, `npm run build`. Chạy `npm run dev` để phát triển hoặc `npm start` sau build.
+3. Push source vào đúng branch GitHub đã kết nối Vercel. Kiểm tra Vercel Preview trước production. Không force push.
+4. Sau deploy, mở Settings → Kiểm tra cập nhật PWA, chấp nhận cập nhật khi không còn ZIP chưa Push hoặc tác vụ cần xác minh. Nếu PC vẫn giữ giao diện cũ, mở lại tab hoặc Ctrl+F5. Logo mới có đường dẫn riêng, tránh cache cũ.
+5. Dùng repo thử nghiệm để kiểm tra ZIP đúng/sai dự án, Direct Push, PR, file lớn OIDC, History/rollback, Quick Edit và hồi phục khi mất kết nối. Chỉ khóa màn hình khi Activity báo server đã nhận Push.
+
+Các hướng dẫn GitHub App, OIDC và xử lý lỗi của phiên bản trước bên dưới vẫn áp dụng.
+
+## Tài liệu bản trước
+
 # Zipverra Pro v3.10.1 — Streamlined Push & Project Identity Protection
 
 **Bản hiện tại:** [RELEASE_V3101.md](RELEASE_V3101.md).

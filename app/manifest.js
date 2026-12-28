@@ -10,10 +10,10 @@ export default function manifest() {
     background_color: '#06121F',
     theme_color: '#06121F',
     icons: [
-      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-      { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/brand-v3102/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/brand-v3102/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/brand-v3102/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/brand-v3102/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
     ],
   };
 }

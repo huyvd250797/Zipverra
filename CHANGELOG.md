@@ -1,3 +1,9 @@
+## v3.10.2 — Desktop UI/UX & Brand Parity (2026-12-28)
+- Đồng bộ logo trên rail, header, splash, favicon, manifest và cache PWA bằng đường dẫn asset phiên bản.
+- PC: sửa cascade cũ, làm gọn trạng thái repository/ZIP, giữ một lối mở Review, modal theo nội dung có footer rõ ràng, Activity không báo giả tiến độ khi chưa Push.
+- Đồng bộ History, Settings, cảnh báo sai dự án và nút hành động trái/phải. Giữ nguyên API và workflow ghi GitHub.
+- Thêm package-lock.json, kiểm tra Node và production build.
+
 ## v3.10.1 — Streamlined Push & Project Identity Protection (2026-12-27)
 - Unified Push confirmation with explicit sensitive-file and deletion consent.
 - Compact live timeline, active-step ripple, measured upload progress, verified success sheet/modal.

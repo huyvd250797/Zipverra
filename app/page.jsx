@@ -1250,7 +1250,7 @@ export default function Home() {
     <div className="glow one"/><div className="glow two"/>
     {/* Desktop: a persistent workspace navigation; mobile retains the original bottom tabs. */}
     <aside className="desktop-workspace-nav" aria-label="Điều hướng desktop">
-      <button type="button" className="desktop-rail-top" onClick={restartWorkspace} aria-label="Khởi động lại Zipverra và bỏ lựa chọn hiện tại" title="Khởi động lại ứng dụng"><span className="desktop-rail-emblem" aria-hidden="true"><img src={resolveTheme(theme, prefersLight) === 'light' ? '/icon-light.svg' : '/icon.svg'} alt="" width="40" height="40"/></span><div><strong>Zipverra <span>Pro</span></strong><small>GITHUB WORKSPACE</small></div></button>
+      <button type="button" className="desktop-rail-top" onClick={restartWorkspace} aria-label="Khởi động lại Zipverra và bỏ lựa chọn hiện tại" title="Khởi động lại ứng dụng"><span className="desktop-rail-emblem" aria-hidden="true"><img src={resolveTheme(theme, prefersLight) === 'light' ? '/brand-v3102/icon-light.svg' : '/brand-v3102/icon.svg'} alt="" width="40" height="40"/></span><div><strong>Zipverra <span>Pro</span></strong><small>GITHUB WORKSPACE</small></div></button>
       <div className="desktop-rail-label">WORKSPACE</div>
       <nav className="desktop-rail-links" aria-label="Các khu vực ứng dụng">
         {DESKTOP_TAB_ORDER.map(id => {
@@ -1258,53 +1258,52 @@ export default function Home() {
           return <button type="button" key={id} className={`desktop-rail-link${activeTab === id ? ' is-active' : ''}`} title={item.label} aria-label={`Mở ${item.label}`}
             aria-current={activeTab === id ? 'page' : undefined} onClick={() => goToTab(id)}>
             <Icon name={item.icon} size={19}/><span className="desktop-rail-link-copy"><strong>{item.label}</strong><small>{item.detail}</small></span>
-            {id === 'activity' && (pendingCommit || pendingPR) && <span className="desktop-rail-alert" aria-label="Có thao tác cần xác minh"/>}
+            {id === 'activity' && (busy || backgroundJob || pendingCommit || pendingPR) && <span className="desktop-rail-alert" aria-label={busy || backgroundJob ? 'Đang xử lý' : 'Có thao tác cần xác minh'}/>}
           </button>})}
       </nav>
       <div className="desktop-rail-bottom">
         <span className="desktop-rail-label">GITHUB ACCOUNT</span>
         <strong>{auth.user?.login ? `@${auth.user.login}` : 'Chưa đăng nhập'}</strong>
         <span className="desktop-rail-branch"><Icon name="branch" size={14}/>{chosenRepo ? `${repo} · ${branch}` : 'Chọn repository để bắt đầu'}</span>
-        <span className={`desktop-rail-status${online && pwa.reachable ? ' is-online' : ''}`}>{online && pwa.reachable ? '● Connected' : '● Offline'} · v3.10.1</span>
+        <span className={`desktop-rail-status${online && pwa.reachable ? ' is-online' : ''}`}>{online && pwa.reachable ? (auth.authenticated ? '● Connected' : '● Guest') : '● Offline'} · v3.10.2</span>
       </div>
     </aside>
     <header className="topbar" role="banner">
       <div className="desktop-topbar-path" aria-label="Khu vực đang mở"><span>WORKSPACE</span><Icon name="arrow" size={14}/><strong>{DESKTOP_TAB_META[activeTab]?.label || 'Repositories'}</strong></div>
-      <button type="button" className="brand brand-restart" onClick={restartWorkspace} aria-label="Khởi động lại Zipverra về màn hình ban đầu" title="Khởi động lại ứng dụng và bỏ lựa chọn hiện tại"><div className="brand-symbol"><img src={resolveTheme(theme, prefersLight) === 'light' ? '/icon-light.svg' : '/icon.svg'} alt="" width="40" height="40"/></div><div><strong>Zipverra <span>Pro</span></strong><small>GITHUB WORKSPACE</small></div></button>
+      <button type="button" className="brand brand-restart" onClick={restartWorkspace} aria-label="Khởi động lại Zipverra về màn hình ban đầu" title="Khởi động lại ứng dụng và bỏ lựa chọn hiện tại"><div className="brand-symbol"><img src={resolveTheme(theme, prefersLight) === 'light' ? '/brand-v3102/icon-light.svg' : '/brand-v3102/icon.svg'} alt="" width="40" height="40"/></div><div><strong>Zipverra <span>Pro</span></strong><small>GITHUB WORKSPACE</small></div></button>
       <div className="header-actions"><span className="desktop-header-help">
         
         <ContextualHelp tab={activeTab}/>
-      </span>{auth.authenticated && online && pwa.reachable ? <span className="header-connected-mark" role="status" aria-label="GitHub đã kết nối" title={auth.user?.login ? `GitHub: @${auth.user.login} đã kết nối` : 'GitHub đã kết nối'}><Icon name="check" size={17}/></span> : <StatusIndicator online={online && pwa.reachable} authenticated={auth.authenticated} loading={auth.loading}/>}<span className="version">v3.10.1</span></div>
+      </span>{auth.authenticated && online && pwa.reachable ? <span className="header-connected-mark" role="status" aria-label="GitHub đã kết nối" title={auth.user?.login ? `GitHub: @${auth.user.login} đã kết nối` : 'GitHub đã kết nối'}><Icon name="check" size={17}/></span> : <StatusIndicator online={online && pwa.reachable} authenticated={auth.authenticated} loading={auth.loading}/>}<span className="version">v3.10.2</span></div>
     </header>
     <UXViewIntro activeTab={activeTab} key={activeTab} online={online && pwa.reachable} pending={Boolean(pendingCommit || pendingPR)} />
     <PwaStatusBanner online={online} reachable={pwa.reachable} updateAvailable={pwa.updateAvailable} canApplyUpdate={pwa.canApplyUpdate} applyUpdate={pwa.applyUpdate} checking={pwa.checking} checkForUpdates={pwa.checkForUpdates}/>
     {activeTab !== 'activity' && (error || busy) && <button type="button" className={`mobile-global-status ${error ? 'has-error' : ''}`} onClick={() => goToTab('activity')}><span>{error ? `Cần kiểm tra: ${error}` : `${status || 'Đang xử lý...'} · ${progress}%`}</span><Icon name="arrow" size={17}/></button>}
-    <main id="zipverra-main" tabIndex={-1} aria-labelledby="zipverra-current-view" data-active-view={activeTab} data-review-ready={Boolean(preview && activeTab === 'home') ? 'true' : 'false'} data-zip-stage={preview ? 'review' : 'upload'} data-z310-workspace="true" className={viewExiting ? 'zip-view-exiting' : ''}>
-      {activeTab === 'home' && <div className="zip3914-desktop-stage" aria-label="Tiến trình cập nhật source">
+    <main id="zipverra-main" tabIndex={-1} aria-labelledby="zipverra-current-view" data-active-view={activeTab} data-review-ready={Boolean(preview && activeTab === 'home') ? 'true' : 'false'} data-zip-stage={preview ? 'review' : 'upload'} data-z310-workspace="true" data-z312-desktop="true" className={viewExiting ? 'zip-view-exiting' : ''}>
+      {<div className="zip3914-desktop-stage" aria-label="Tiến trình cập nhật source">
         <div className="zip3914-desktop-stage-copy">
-          <span className="zip3914-stage-eyebrow">GITHUB / SOURCE MANAGEMENT</span>
-          <h1>{preview ? 'Kiểm tra bản cập nhật' : 'Cập nhật source'}</h1>
-          <p>{preview ? 'Xác nhận các thay đổi trước khi ghi lên GitHub.' : 'Chọn repository và tải ZIP lên để phân tích.'}</p>
+          
+          <h1>{activeTab==='home' ? (preview ? 'Kiểm tra bản cập nhật' : 'Cập nhật source') : activeTab==='activity' ? 'Tiến trình & xác minh' : activeTab==='history' ? 'Lịch sử GitHub' : 'Cài đặt'}</h1>
         </div>
-        <span className={`zip3914-stage-status${preview ? ' is-review' : ''}`}>
+        {activeTab==='home' && <span className={`zip3914-stage-status${preview ? ' is-review' : ''}`}>
           <span className="zip3914-stage-status-dot" aria-hidden="true"/>
-          {preview ? '02 / REVIEW' : '01 / UPLOAD'}
-        </span>
+          {preview ? (preview.identity?.severity==='critical'?'Đã chặn Push':'Chờ xác nhận') : busy?'Đang phân tích':chosenRepo ? 'Chờ ZIP' : 'Chọn repository'}
+        </span>}
       </div>}
       {/* Desktop session summary keeps the destination visible without repeated long cards. */}
       <section className="desktop-session-bar" data-has-repo={chosenRepo ? 'true' : 'false'} aria-label="Thanh ngữ cảnh phiên làm việc">
         <div className="desktop-session-location">
           <span className="desktop-session-eyebrow">REPOSITORY / BRANCH</span>
           <div className="desktop-session-target">
-            <button type="button" className="desktop-target-repo" disabled={busy || Boolean(pendingCommit || pendingPR)} onClick={() => setRepoSheetOpen(true)} title="Chọn hoặc đổi repository" aria-label={chosenRepo ? `Đổi repository ${owner}/${repo}` : 'Chọn repository'}>
+            <button type="button" className="desktop-target-repo" disabled={!auth.authenticated || busy || Boolean(backgroundJob || pendingCommit || pendingPR)} onClick={() => setRepoSheetOpen(true)} title="Chọn hoặc đổi repository" aria-label={chosenRepo ? `Đổi repository ${owner}/${repo}` : 'Chọn repository'}>
               <Icon name="branch" size={15}/><strong>{chosenRepo ? `${owner}/${repo}` : 'Chọn repository'}</strong><span aria-hidden="true">⌄</span>
             </button>
-            {chosenRepo && <button type="button" className="desktop-target-branch" disabled={busy || Boolean(pendingCommit || pendingPR)} onClick={() => setBranchSheetOpen(true)} title={`Đổi branch ${branch}`} aria-label={`Đổi branch ${branch}`}><span>{branch}</span><span aria-hidden="true">⌄</span></button>}
+            {chosenRepo && <button type="button" className="desktop-target-branch" disabled={busy || Boolean(backgroundJob || pendingCommit || pendingPR)} onClick={() => setBranchSheetOpen(true)} title={`Đổi branch ${branch}`} aria-label={`Đổi branch ${branch}`}><span>{branch}</span><span aria-hidden="true">⌄</span></button>}
           </div>
         </div>
         <div className="desktop-session-actions">
           {activeTab === 'home' ? <>
-            <button type="button" className={`desktop-session-step${chosenRepo ? ' is-complete' : ' is-current'}`} onClick={() => setRepoSheetOpen(true)}><span>01</span><b>Repo</b></button>
+            <button type="button" className={`desktop-session-step${chosenRepo ? ' is-complete' : ' is-current'}`} disabled={!auth.authenticated || busy || Boolean(backgroundJob || pendingCommit || pendingPR)} onClick={() => setRepoSheetOpen(true)}><span>01</span><b>Repo</b></button>
             <button type="button" className={`desktop-session-step${file ? ' is-complete' : chosenRepo ? ' is-current' : ''}`} disabled={!chosenRepo || busy || Boolean(pendingCommit || pendingPR)} onClick={() => fileInput.current?.click()}><span>02</span><b>ZIP</b></button>
             <button type="button" className={`desktop-session-step${preview ? ' is-current' : ''}`} disabled={!preview || busy} onClick={goToReview}><span>03</span><b>Review</b></button>
           </> : null}
@@ -1343,13 +1342,14 @@ export default function Home() {
               <div className="zip392-source-copy"><Icon name="file" size={16}/><span title={file?.name || ''}><strong>{file?.name}</strong><small>{prettyBytes(file?.size || 0)} · {selectedChanges.length} thay đổi</small></span></div>
               <button type="button" className="zip392-replace-zip" disabled={busy || Boolean(pendingCommit || pendingPR)} onClick={() => fileInput.current?.click()} aria-label="Chọn ZIP khác">Thay ZIP</button>
             </div>}
+            {auth.loading && <div className="z312-auth-loading" role="status"><LoadingSkeleton kind="panel" label="Đang kiểm tra kết nối GitHub…"/></div>}
             {!chosenRepo && !auth.loading && <section className="z310-welcome">
               <div className="z310-welcome-icon"><Icon name="branch" size={44}/></div>
               <h2>Chưa chọn repository</h2><p>Chọn repository GitHub để bắt đầu cập nhật source.</p>
               {auth.authenticated ? <button type="button" className="button primary full" disabled={busy || Boolean(pendingCommit || pendingPR)} onClick={() => setRepoSheetOpen(true)}><Icon name="github" size={19}/> Chọn repository</button> : <a className="button primary full" href="/api/auth/login"><Icon name="github" size={19}/> Kết nối GitHub</a>}
             </section>}
             <input ref={fileInput} id="file" className="visually-hidden" type="file" accept=".zip,application/zip,application/x-zip-compressed" disabled={busy || !chosenRepo} onChange={(e) => chooseFile(e.target.files?.[0])}/>
-            <label htmlFor={chosenRepo ? 'file' : undefined} className={`drop-zone ${file ? 'picked' : ''} ${!chosenRepo ? 'locked' : ''}`}><span className="file-symbol"><Icon name={file ? 'file' : 'upload'} size={25}/></span><strong>{file ? file.name : chosenRepo ? <><span className="zip3917-desktop-drop-copy">Kéo thả ZIP hoặc bấm để chọn</span><span className="zip3917-mobile-drop-copy">Chọn ZIP</span></> : <><span className="zip3917-desktop-drop-copy">Chọn repository để bắt đầu</span><span className="zip3917-mobile-drop-copy">Chọn repository</span></>}</strong>{file ? <small>{prettyBytes(file.size)}</small> : chosenRepo ? <small className="zip3917-desktop-drop-copy">ZIP tối đa 200 MiB · 20 MiB/file</small> : null}</label>
+            <label htmlFor={chosenRepo ? 'file' : undefined} className={`drop-zone ${file ? 'picked' : ''} ${!chosenRepo ? 'locked' : ''}`}><span className="file-symbol"><Icon name={file ? 'file' : 'upload'} size={25}/></span><strong>{file ? file.name : chosenRepo ? <><span className="zip3917-desktop-drop-copy">Kéo thả ZIP hoặc bấm để chọn</span><span className="zip3917-mobile-drop-copy">Chọn ZIP</span></> : <><span className="zip3917-desktop-drop-copy">Chọn repository để bắt đầu</span><span className="zip3917-mobile-drop-copy">Chọn repository</span></>}</strong>{file ? <small>{prettyBytes(file.size)}</small> : chosenRepo ? <small className="zip3917-desktop-drop-copy">{archiveMode === 'extended' ? 'ZIP tối đa 200 MiB' : 'ZIP tối đa 120 MiB'} · 20 MiB/file</small> : null}</label>
             {file && <div className="file-detail"><Icon name="check" size={15}/> {busy && phase === PUSH_STAGES.ANALYZING ? 'Đang phân tích...' : preview ? 'Review sẵn sàng' : 'Đã chọn ZIP'} · <strong>{commitMessage}</strong></div>}
             {archiveMode === 'extended' && <p className="archive-capacity-note" role="status">Extended 200 MiB · Giữ app mở khi xử lý.</p>}
             <details className="workflow-options"><summary><Icon name="settings" size={16}/> Tùy chọn nâng cao <span>{mode === 'sync' ? 'Sync' : 'Merge'} · {releaseStrategy === 'pr' ? 'Pull Request' : 'Direct Push'}</span></summary><div className="workflow-options-body">
@@ -1378,14 +1378,14 @@ export default function Home() {
 
         <div className="side-column">
           <article ref={activityRef} className="panel activity-panel" data-mobile-view="activity"><div id="activity-live-flow" className="activity-title"><div><span className="pro-overline">LIVE OPERATIONS</span><h2>Tiến trình Push</h2>{(busy || pendingCommit || pendingPR || backgroundJob) && (chosenRepo || pendingCommit || pendingPR || backgroundJob) && <p className="zip3917-activity-repo" aria-label="Repository GitHub đang xử lý"><Icon name="branch" size={15}/> <strong>{pendingCommit ? `${pendingCommit.owner}/${pendingCommit.repo}` : pendingPR ? `${pendingPR.owner}/${pendingPR.repo}` : `${owner}/${repo}`}</strong><span>· {pendingCommit?.branch || pendingPR?.baseBranch || branch}</span></p>}</div><span className={`activity-dot ${busy ? 'pulse' : ''}`} aria-label={busy ? 'Đang thực hiện thao tác' : 'Không có thao tác đang chạy'}/></div>
-            {phase === PUSH_STAGES.IDLE && !busy && !result && !pendingCommit && !pendingPR && <ActivityEmpty canUpload={chosenRepo} onUpload={() => goToTab('home')}/>}
+            {phase === PUSH_STAGES.IDLE && !busy && !result && !pendingCommit && !pendingPR && !backgroundJob && (preview ? <div className={`z312-activity-review ${preview.identity?.severity==='critical'?'is-blocked':''}`} role="status"><Icon name={preview.identity?.severity==='critical'?'shield':'file'} size={24}/><div><strong>{preview.identity?.severity==='critical'?'Đã chặn Push · Sai dự án':'ZIP đã phân tích · Chưa Push'}</strong><small>{preview.input.owner}/{preview.input.repo} · {preview.input.branch}</small></div><button className="button secondary" type="button" onClick={goToReview}>Xem kết quả</button></div> : <ActivityEmpty canUpload={chosenRepo} onUpload={() => goToTab('home')}/>)}
             <LiveActivityFocus presentation={activityFocus}/>
             {backgroundJob && <div className="zip3918-background-job" role="status"><strong>Server đã nhận Push</strong><span>{backgroundJob.repo} · {backgroundJob.branch}</span><small>Có thể khóa màn hình. Không Push lại khi job đang chạy.</small></div>}
             {(phase !== PUSH_STAGES.IDLE || busy || result || pendingCommit || pendingPR) && <div className={`push-timeline ${hasPrFlow ? 'with-pr' : ''}`}  aria-label="Tiến trình push và tạo PR">{timeline.map((step, index) => <div key={step.id} className={`timeline-step timeline-${step.state}`} aria-current={step.state==='active'?'step':undefined}><span className="timeline-icon">{step.state === 'complete' ? <Icon name="check" size={14}/> : step.state==='active' ? <span className="z311-step-spinner" aria-hidden="true"/> : step.state==='failed'? '!' : index + 1}</span><div><strong>{({validate:'Kiểm tra source',upload:'Upload Git blobs',commit:'Commit & Push',verify:'Xác minh GitHub',pr:'Tạo Pull Request'})[step.id]}</strong><small>{step.state==='active' && step.id==='commit' && backgroundJob ? 'Server xử lý Commit/Push và xác minh' : ({complete:'Hoàn tất',active:'Đang xử lý',uncertain:'Chưa xác minh',failed:'Cần kiểm tra',waiting:'Chờ xử lý'})[step.state]}</small></div></div>)}</div>}
 
-            <div className={`progress-track${backgroundJob || (busy && [PUSH_STAGES.PREFLIGHT,PUSH_STAGES.COMMITTING,PUSH_STAGES.VERIFYING].includes(phase)) ? ' z311-indeterminate' : ''}`} role="progressbar" aria-label="Tiến độ xử lý" aria-valuemin={0} aria-valuemax={100} aria-valuenow={backgroundJob || [PUSH_STAGES.PREFLIGHT,PUSH_STAGES.COMMITTING,PUSH_STAGES.VERIFYING].includes(phase)?undefined:progress}><div className="progress-fill" style={{ width: `${progress}%` }}/></div><p className="status-text" role="status">{status || 'Sẵn sàng nhận file ZIP.'}</p>
+            {(phase!==PUSH_STAGES.IDLE || busy || result || pendingCommit || pendingPR || backgroundJob) && <><div className={`progress-track${backgroundJob || (busy && [PUSH_STAGES.PREFLIGHT,PUSH_STAGES.COMMITTING,PUSH_STAGES.VERIFYING].includes(phase)) ? ' z311-indeterminate' : ''}`} role="progressbar" aria-label="Tiến độ xử lý" aria-valuemin={0} aria-valuemax={100} aria-valuenow={backgroundJob || [PUSH_STAGES.PREFLIGHT,PUSH_STAGES.COMMITTING,PUSH_STAGES.VERIFYING].includes(phase)?undefined:progress}><div className="progress-fill" style={{ width: `${progress}%` }}/></div><p className="status-text" role="status">{status || 'Sẵn sàng nhận file ZIP.'}</p></>}
             {transfer && phase===PUSH_STAGES.UPLOADING && <div className="transfer-card"><div className="transfer-card-head"><strong>Upload Git blobs</strong><span>{transfer.completed}/{transfer.total} file</span></div><div className="transfer-stats"><span>{prettyBytes(transfer.completedBytes)} / {prettyBytes(transfer.totalBytes)}</span><span>{transfer.speedBytesPerSec > 0 ? `${prettyBytes(transfer.speedBytesPerSec)}/s` : 'Đang chuẩn bị…'}</span><span>{transfer.etaSeconds !== null && transfer.etaSeconds < 3600 ? `ETA ~${transfer.etaSeconds}s` : 'ETA chưa xác định'}</span></div><small>Batch {transfer.batch}/{transfer.totalBatches} · Đã dùng lại {transfer.reused} blob · Ước tính có thể dao động theo mạng</small></div>}
-            <div className="push-status-line"><span className={`network-chip ${online && pwa.reachable ? 'online' : 'offline'}`}>{online && pwa.reachable ? '● Online' : '● Offline'}</span><span className="stage-chip">{phase.replaceAll('_', ' ')}</span></div>
+            <div className="push-status-line"><span className={`network-chip ${online && pwa.reachable ? 'online' : 'offline'}`}>{online && pwa.reachable ? '● Online' : '● Offline'}</span>{phase!==PUSH_STAGES.IDLE && <span className="stage-chip">{phase.replaceAll('_', ' ')}</span>}</div>
             {pendingCommit && !backgroundJob && visibleRecoveryPush && <details className="pwa-recovery-advanced"><summary>Chi tiết Push chưa xác minh</summary><div className="recovery-banner" role="status"><strong>Cần xác minh lần push trước</strong><p>{pendingCommit.owner}/{pendingCommit.repo} · {pendingCommit.branch} · {pendingCommit.message}</p><button type="button" className="button secondary full" disabled={busy || !online || !auth.authenticated} onClick={() => verifyPending()}><Icon name="refresh" size={16}/> {busy && phase === PUSH_STAGES.VERIFYING ? 'Đang xác minh...' : 'Xác minh push trên GitHub'}</button><small>Chỉ kiểm tra trạng thái, không tạo commit mới.</small></div></details>}
             {pendingPR && visibleRecoveryPR && <details className="pwa-recovery-advanced"><summary>Chi tiết Pull Request chưa xác minh</summary><div className="branch-pending" role="status"><strong>Branch đã push · PR chưa xác nhận</strong><p>{pendingPR.owner}/{pendingPR.repo} · {pendingPR.sourceBranch} → {pendingPR.baseBranch}<br/>Commit {pendingPR.expectedSourceHead.slice(0,12)}</p><button type="button" className="button secondary" onClick={retryPendingPR} disabled={busy || !online || !auth.authenticated}>Kiểm tra / Tạo PR</button><small>Không upload ZIP hoặc tạo commit mới. Server kiểm tra PR đã tồn tại trước khi tạo.</small></div></details>}
             {error && <div className="error-banner" role="alert">{error}{errorHint && <p className="error-hint">{errorHint}</p>}</div>}
@@ -1425,7 +1425,7 @@ export default function Home() {
                 {workspaceOpen && <WorkspacePanel hostView="settings" key={`${owner}/${repo}@${branch}`} authenticated={auth.authenticated} owner={owner} repo={repo} branch={branch} online={online} busy={busy} onBack={() => {workspaceDirtyRef.current=false;setWorkspaceOpen(false);}} onDirtyChange={onWorkspaceDirtyChange} api={api} onCommit={(outcome)=>{reset();logLocalAction({kind:'quick-edit',state:'success',repo:`${owner}/${repo}`,sha:outcome?.sha,message:'Quick Edit saved'});}}/>}
               </div>
             </details>
-            <div className="settings-info"><span>Phiên bản</span><strong>v3.10.1</strong></div>
+            <div className="settings-info"><span>Phiên bản</span><strong>v3.10.2</strong></div>
             <div className="settings-info"><span>PWA</span><strong>{pwa.updateAvailable ? 'Có bản cập nhật' : pwa.reachable ? 'Đã kết nối' : 'Offline / Không phản hồi'}</strong></div>
             <button type="button" className="button secondary full" disabled={!online || pwa.checking} onClick={pwa.checkForUpdates}>{pwa.checking ? 'Đang kiểm tra bản mới...' : 'Kiểm tra cập nhật PWA'}</button>
             <div className="settings-info"><span>Chế độ GitHub</span><strong>GitHub App · User Token</strong></div>
@@ -1484,8 +1484,8 @@ export default function Home() {
         <div className="z311-mismatch-emblem"><Icon name="shield" size={30}/></div>
         <strong>Đã chặn Push để bảo vệ source</strong>
         <div className="zip396-sheet-summary"><small>Dự án trong ZIP</small><strong>{preview.identity.localLabel}</strong><small>{preview.filename}</small><hr/><small>Repository đang chọn</small><strong>{preview.input.owner}/{preview.input.repo} · {preview.input.branch}</strong><small>{preview.identity.remoteLabel}</small></div>
-        <button type="button" className="button primary full" disabled={busy} onClick={()=>{setDecisionSheetOpen(false);setReviewOpen(false);setRepoSheetOpen(true);}}>Đổi repository</button>
-        <button type="button" className="button secondary full" disabled={busy} onClick={()=>{setDecisionSheetOpen(false);setReviewOpen(false);fileInput.current?.click();}}>Chọn ZIP khác</button>
+        <div className="z312-dialog-actions"><button type="button" className="button secondary full" disabled={busy} onClick={()=>{setDecisionSheetOpen(false);setReviewOpen(false);fileInput.current?.click();}}>Chọn ZIP khác</button>
+        <button type="button" className="button primary full" disabled={busy} onClick={()=>{setDecisionSheetOpen(false);setReviewOpen(false);setRepoSheetOpen(true);}}>Đổi repository</button></div>
       </div> : <div className="zip396-sheet z311-unified-consent">
         <div className="zip396-sheet-summary"><strong>{preview.input.owner}/{preview.input.repo} · {preview.input.branch}</strong><small>{selectedChanges.length} file · {prettyBytes(selectedBytes)} · {releaseStrategy==='pr'?'Pull Request':'Direct Push'}</small></div>
         <div className="zip396-sheet-metrics"><span className="zip396-metric zip396-metric--good">+{stats.add} thêm</span><span className="zip396-metric zip396-metric--warn">~{stats.modify} sửa</span><span className="zip396-metric zip396-metric--bad">−{stats.delete} xóa</span></div>
@@ -1494,20 +1494,20 @@ export default function Home() {
         {mode==='sync' && stats.delete>0 && <section className="z311-consent-warning"><label className="confirm-row"><input type="checkbox" checked={syncConfirmed} disabled={busy} onChange={e=>setSyncConfirmed(e.target.checked)}/><span>Tôi đồng ý xóa {stats.delete} file trên GitHub.</span></label></section>}
         {riskSummary.items.some(item=>!item.required) && <details className="z311-consent-details"><summary>Cảnh báo khác</summary>{riskSummary.items.filter(item=>!item.required).map(item=><p key={item.id}>{item.title} · {item.detail}</p>)}</details>}
         {!['READY','SECURITY','SYNC'].includes(pushReadiness.code) && <p role="status">{pushReadiness.detail}</p>}
-        <button type="button" className="button primary full zip396-sheet-push" disabled={!canSubmitPush} aria-describedby="push-readiness-help" onClick={push}><Icon name="upload" size={17}/> {releaseStrategy==='pr'?'Xác nhận Push & PR':'Xác nhận Push'}</button>
-        <button type="button" className="button secondary full" onClick={()=>{setDecisionSheetOpen(false);setReviewOpen(true);}}>Quay lại Review</button>
+        <div className="z312-dialog-actions"><button type="button" className="button secondary full" onClick={()=>{setDecisionSheetOpen(false);setReviewOpen(true);}}>Quay lại Review</button>
+        <button type="button" className="button primary full zip396-sheet-push" disabled={!canSubmitPush} aria-describedby="push-readiness-help" onClick={push}><Icon name="upload" size={17}/> {releaseStrategy==='pr'?'Xác nhận Push & PR':'Xác nhận Push'}</button></div>
       </div>}
     </ModalSheet>}
     {completedResult && <ModalSheet open={successOpen} onClose={()=>setSuccessOpen(false)} title="Kết quả Push" variant="sheet" className="z311-success-modal">
       <div className="z311-success-content"><div className="z311-success-mark" aria-hidden="true"><Icon name="check" size={36}/></div><h2>{result.pr?'Đã tạo Pull Request!':'Push thành công!'}</h2><p>{result.pr?'Commit và Pull Request đã xác minh. Chưa merge vào nhánh đích.':'Đã xác minh commit trên GitHub.'}</p>
         <div className="zip396-sheet-summary"><strong>{result.displayRepo} · {result.displayBranch}</strong><div className="polish-outcome-sha"><code>{result.sha.slice(0,12)}</code><button type="button" onClick={()=>copyCommitSha(result.sha)}>Copy SHA</button></div></div>
         {result.summary ? <div className="zip396-sheet-metrics"><span className="zip396-metric zip396-metric--good">+{result.summary.add} thêm</span><span className="zip396-metric zip396-metric--warn">~{result.summary.modify} sửa</span><span className="zip396-metric zip396-metric--bad">−{result.summary.delete} xóa</span></div>:Number.isInteger(result.changed)?<p>{result.changed} thay đổi đã xác minh</p>:null}
-        <button className="button primary full" type="button" onClick={()=>{setSuccessOpen(false);startNextVersion();}}>Push bản tiếp theo <Icon name="arrow" size={16}/></button>
         {(result.pr?.url || result.url) && <a className="button secondary full" href={result.pr?.url||result.url} target="_blank" rel="noopener noreferrer">{result.pr?'Xem Pull Request':'Xem commit trên GitHub'}</a>}
-        <button className="button secondary full" type="button" onClick={()=>setSuccessOpen(false)}>Đóng</button>
+        <div className="z312-dialog-actions"><button className="button secondary full" type="button" onClick={()=>setSuccessOpen(false)}>Đóng</button>
+        <button className="button primary full" type="button" onClick={()=>{setSuccessOpen(false);startNextVersion();}}>Push bản tiếp theo <Icon name="arrow" size={16}/></button></div>
       </div>
     </ModalSheet>}
-    <footer><span>Zipverra · v3.10.1</span><span>GitHub App · <span className="accent">Vercel Ready</span></span></footer>
+    <footer><span>Zipverra · v3.10.2</span><span>GitHub App · <span className="accent">Vercel Ready</span></span></footer>
   </div>
   <ModalSheet open={Boolean(preview && diffViewer && activeTab === 'home')} title={`Diff · ${diffViewer?.path || ''}`}
     onClose={() => { diffRequestRef.current += 1; setDiffViewer(null); }} variant="diff">
@@ -1529,6 +1529,6 @@ export default function Home() {
   <BranchPickerSheet open={branchSheetOpen} onClose={() => setBranchSheetOpen(false)}
     owner={owner} repo={repo} current={branch} online={online && pwa.reachable}
     disabled={busy || Boolean(pendingCommit || pendingPR)} api={api} onChoose={chooseBranch}/>
-  <nav className="mobile-bottom-nav" aria-label="Điều hướng Zipverra">{[{id:'home',label:'Upload',icon:'upload'},{id:'activity',label:'Activity',icon:'activity'},{id:'history',label:'History',icon:'history'},{id:'settings',label:'Settings',icon:'settings'}].map((tab) => <button type="button" key={tab.id} className={`mobile-nav-item ${activeTab === tab.id ? 'active' : ''}`} aria-current={activeTab === tab.id ? 'page' : undefined} aria-label={`Mở ${tab.label}${tab.id === 'activity' && (pendingCommit || pendingPR) ? ' — có thao tác cần xác minh' : ''}`} onClick={() => goToTab(tab.id)}><span className="mobile-nav-icon"><Icon name={tab.icon} size={21}/></span><span>{tab.label}</span>{tab.id === 'activity' && (pendingCommit || pendingPR) && <i className="nav-alert" aria-label="Có push cần xác minh"/>}</button>)}</nav>
+  <nav className="mobile-bottom-nav" aria-label="Điều hướng Zipverra">{[{id:'home',label:'Upload',icon:'upload'},{id:'activity',label:'Activity',icon:'activity'},{id:'history',label:'History',icon:'history'},{id:'settings',label:'Settings',icon:'settings'}].map((tab) => <button type="button" key={tab.id} className={`mobile-nav-item ${activeTab === tab.id ? 'active' : ''}`} aria-current={activeTab === tab.id ? 'page' : undefined} aria-label={`Mở ${tab.label}${tab.id === 'activity' && (busy || backgroundJob || pendingCommit || pendingPR) ? ' — có thao tác cần xác minh' : ''}`} onClick={() => goToTab(tab.id)}><span className="mobile-nav-icon"><Icon name={tab.icon} size={21}/></span><span>{tab.label}</span>{tab.id === 'activity' && (busy || backgroundJob || pendingCommit || pendingPR) && <i className="nav-alert" aria-label="Có push cần xác minh"/>}</button>)}</nav>
   </>;
 }

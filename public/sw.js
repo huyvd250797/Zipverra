@@ -1,6 +1,8 @@
 /* Zipverra Pro v2.6: public-asset-only offline shell. Never cache GitHub/auth/API responses. */
-const CACHE_NAME = 'zipverra-public-v3.10.1';
+const CACHE_NAME = 'zipverra-public-v3.10.2';
 const ALLOWED_ASSETS = ['/offline.html', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/favicon.svg', '/icon-light.svg', '/icon-maskable-512.png'];
+const VERSIONED_ASSETS = ALLOWED_ASSETS.filter(path => path !== '/offline.html').map(path => '/brand-v3102' + path);
+ALLOWED_ASSETS.push(...VERSIONED_ASSETS);
 const STATIC_SET = new Set(ALLOWED_ASSETS);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ALLOWED_ASSETS)));

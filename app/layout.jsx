@@ -38,13 +38,14 @@ import './styles/smart-zip-desktop-v3917.css';
 import './styles/background-push-v3918.css';
 import './styles/modern-brand-v3100.css';
 import './styles/streamlined-push-v3101.css';
+import './styles/desktop-parity-v3102.css';
 
 export const metadata = {
   title: 'Zipverra Pro — GitHub Workspace',
   description: 'Mobile-first GitHub workspace with a streamlined desktop layout. Analyze ZIP, review changes and push safely to GitHub.',
   applicationName: 'Zipverra Pro',
   appleWebApp: { capable: true, title: 'Zipverra Pro', statusBarStyle: 'black-translucent' },
-  icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }, { url: '/icon-192.png', type: 'image/png', sizes: '192x192' }], apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }] },
+  icons: { icon: [{ url: '/brand-v3102/favicon.svg', type: 'image/svg+xml' }, { url: '/brand-v3102/icon-192.png', type: 'image/png', sizes: '192x192' }], apple: [{ url: '/brand-v3102/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }] },
 };
 
 export const viewport = {

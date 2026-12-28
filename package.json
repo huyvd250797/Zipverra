@@ -1,9 +1,9 @@
 {
   "name": "zipverra",
-  "version": "3.10.1",
+  "version": "3.10.2",
   "private": true,
   "type": "module",
-  "description": "Zipverra Pro v3.10.1 — Streamlined Push & Project Identity Protection",
+  "description": "Zipverra Pro v3.10.2 \u2014 Desktop UI/UX & Brand Parity",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

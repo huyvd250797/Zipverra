@@ -34,7 +34,7 @@ test('new icon dimensions and maskable manifest match actual PNGs',()=>{
  for (const [file,size] of [['icon-192.png',192],['icon-512.png',512],['icon-maskable-512.png',512],['apple-touch-icon.png',180]]){
  const buf=readFileSync(new URL('../public/'+file,import.meta.url));assert.equal(buf.readUInt32BE(16),size);assert.equal(buf.readUInt32BE(20),size);
  }
- assert.ok(manifest().icons.some(i=>i.purpose==='maskable'&&i.src==='/icon-maskable-512.png'));
+ assert.ok(manifest().icons.some(i=>i.purpose==='maskable'&&i.src==='/brand-v3102/icon-maskable-512.png'));
  assert.equal(manifest().theme_color,'#06121F');
 });
 test('OIDC SDK and brand tokens retained with explicit warning colors',()=>{

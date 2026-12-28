@@ -7,10 +7,10 @@ const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'
 const page = read('app/page.jsx');
 const css = read('app/styles/upload-hub-v399.css');
 
-test('v3.10.1 runtime, PWA and Upload Hub stylesheet are release-aligned', () => {
-  assert.equal(APP_VERSION, '3.10.1');
+test('v3.10.2 runtime, PWA and Upload Hub stylesheet are release-aligned', () => {
+  assert.equal(APP_VERSION, '3.10.2');
   assert.equal(JSON.parse(read('package.json')).version, APP_VERSION);
-  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.1/);
+  assert.match(read('public/sw.js'), /zipverra-public-v3\.10\.2/);
   const imports=read('app/layout.jsx');
   assert.ok(imports.indexOf('minimal-interface-v398.css') < imports.indexOf('upload-hub-v399.css'));
 });
